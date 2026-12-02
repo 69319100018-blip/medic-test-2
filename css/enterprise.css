@@ -5192,3 +5192,140 @@ body.dashboard-body.theme-dark::after {
   font-weight: 700;
 }
 .page-dashboard .payroll-sheet-status.is-pending { color: #f2c778; }
+
+
+/* ==========================================================================
+   UNSLOP POLISH — Medic Shift Log
+   Based on unslop by Damir Sokolovsky (CC BY 4.0)
+   Visual-only refinement; existing information architecture is retained.
+   ========================================================================== */
+
+/* Pass 1 — Spacing: align key surfaces and controls to a consistent 4px rhythm. */
+.login-body .login-inner { gap: clamp(24px, 3vw, 40px); }
+.login-body .login-brand { padding: clamp(32px, 4vw, 56px); border-radius: 16px; }
+.login-body .brand-logo-wrap { gap: 0; margin-bottom: 32px; }
+.login-body .feature-chips { gap: 8px; margin-top: 24px; }
+.login-body .feature-chips span { padding: 8px 12px; border-radius: 8px; }
+.login-body .login-card { padding: 32px; border-radius: 16px; }
+.login-body .card-header-row { margin-bottom: 24px; }
+.login-body .input-wrap { margin-bottom: 16px; }
+.login-body .input-wrap .form-control { min-height: 48px; padding: 12px 44px 12px 16px; border-radius: 10px; }
+.login-body .btn-login { min-height: 48px; border-radius: 10px; }
+.login-body .card-footer-note { margin-top: 20px; padding-top: 16px; }
+.page-dashboard > .dashboard-nav { gap: 4px; padding: 16px; border-radius: 16px; }
+.page-dashboard .nav-link { gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: 8px; }
+.page-dashboard .panel { padding: clamp(20px, 2vw, 28px); border-radius: 16px; }
+.page-dashboard .panel-header { margin-bottom: 20px; padding-bottom: 16px; }
+.page-dashboard .fund-card { gap: 16px; padding: 20px; border-radius: 12px; }
+
+/* Pass 2 — Color: one neutral surface per layer; retain the existing clinical blue accent. */
+.login-body .login-page { background: var(--app-canvas); }
+.login-body .login-brand { background: #173653; box-shadow: none; }
+.login-body .login-card { box-shadow: 0 1px 2px rgba(17, 39, 64, .06); }
+.login-body .btn-login { background: #205e93; box-shadow: none; }
+.login-body .btn-login:hover:not(:disabled) {
+  background: #194d79; box-shadow: none; filter: none; transform: none;
+}
+.page-dashboard > .dashboard-nav { background: #17324d; box-shadow: none; }
+.page-dashboard .nav-link.active {
+  border-color: rgba(156, 201, 224, .18);
+  background: rgba(127, 195, 212, .16);
+  box-shadow: inset 3px 0 0 #7fc3d4 !important;
+}
+.page-dashboard .nav-link.active i { color: #b9e3eb; }
+
+/* Pass 3 — Icons: use one existing icon family, at one restrained size and color. */
+.login-body .card-header-row h2 i,
+.login-body .secure-badge i,
+.login-body .feature-chips i,
+.page-dashboard .fund-card h3 > i,
+.page-dashboard .stock-list-title > i,
+.page-dashboard .fund-actions .btn > i,
+.page-dashboard .payroll-sheet-link > i {
+  color: inherit; font-size: 1em;
+}
+.page-dashboard .stock-meta i,
+.page-dashboard .stock-missing i,
+.page-dashboard .stock-ok i,
+.page-dashboard .log-item strong i {
+  margin-inline-end: 6px; font-size: .95em; color: inherit;
+}
+
+/* Pass 4 — Copy: remove tracked all-caps navigation chrome and keep labels descriptive. */
+.page-dashboard > .dashboard-nav::before {
+  content: "เมนูหลัก"; padding: 8px;
+  font-family: var(--app-font); font-size: .75rem; font-weight: 500; letter-spacing: 0;
+}
+.login-body .secure-badge { letter-spacing: 0; }
+
+/* Pass 5 — Type: fewer weights and legible small labels. */
+.login-body .login-brand h1 { font-weight: 600; letter-spacing: 0; }
+.login-body .login-brand .tagline { font-weight: 500; letter-spacing: 0; }
+.login-body .card-header-row h2 { font-size: 1.3rem; font-weight: 600; letter-spacing: 0; }
+.login-body .secure-badge,
+.login-body .form-label { font-weight: 500; }
+.login-body .btn-login { font-size: .95rem; font-weight: 600; letter-spacing: 0; }
+.page-dashboard .panel-header .label { font-size: .78rem; font-weight: 500; letter-spacing: 0; }
+.page-dashboard .panel-header h2,
+.page-dashboard .fund-card h3,
+.page-dashboard .stock-list-title { font-weight: 600; letter-spacing: 0; }
+.page-dashboard .btn { font-weight: 600; }
+.page-dashboard .brand-text strong,
+.page-dashboard .profile-header h2,
+.page-dashboard .profile-stat strong,
+.page-dashboard .fund-total,
+.page-dashboard .current-duty-heading h3,
+.page-dashboard .current-duty-person-info strong,
+.page-dashboard .google-sheets-heading h3,
+.page-dashboard .payroll-member-identity strong { font-weight: 600; }
+
+/* Pass 6 — Layout: preserve the two-column workspace and give active navigation one clear cue. */
+.page-dashboard .nav-link i { width: 20px; flex: 0 0 20px; }
+.page-dashboard .nav-link.active { font-weight: 600; }
+@media (max-width: 860px) {
+  .page-dashboard > .dashboard-nav { gap: 4px; padding: 8px; }
+  .page-dashboard .nav-link { min-height: 40px; padding: 8px 12px; }
+  .page-dashboard .fund-card { padding: 16px; }
+}
+@media (max-width: 600px) {
+  .login-body .login-card { padding: 24px; }
+  .login-body .login-brand { padding: 20px; }
+  .page-dashboard .panel { padding: 16px; }
+}
+
+/* Pass 7 — Details: quieter status metadata; semantic colors remain reserved for status. */
+.page-dashboard .current-duty-heading p,
+.page-dashboard .current-duty-person-info span,
+.page-dashboard .current-duty-start,
+.page-dashboard .current-duty-elapsed,
+.page-dashboard .google-sheets-heading p,
+.page-dashboard .google-sheets-badge { font-size: .75rem; }
+.page-dashboard .current-duty-live,
+.page-dashboard .current-duty-count { font-size: .75rem; font-weight: 600; }
+.page-dashboard .current-duty-live-dot { box-shadow: none; }
+.page-dashboard .current-duty-footer { font-size: .72rem; color: #587087; }
+.page-dashboard .google-sheets-footnote { font-size: .72rem; }
+.theme-dark .page-dashboard > .dashboard-nav {
+  border-color: #2c4358; background: #101f30; box-shadow: none;
+}
+.theme-dark .page-dashboard .nav-link.active {
+  border-color: #3f617a; background: #294b66;
+  box-shadow: inset 3px 0 0 #89c7d6 !important;
+}
+.theme-dark .page-dashboard .current-duty-footer { color: #c2d0de; }
+
+/* Pass 8 — Visuals: dashboard content is the visual; no decorative generated imagery added. */
+
+/* Pass 9 — Motion: remove lift/filter effects; retain small, useful state transitions. */
+.page-dashboard .btn:hover:not(:disabled) { transform: none; }
+.page-dashboard .btn:active:not(:disabled) { transform: scale(.985); }
+.login-body .btn-login:active:not(:disabled) { transform: scale(.985); }
+@media (prefers-reduced-motion: reduce) {
+  .login-body *,
+  .page-dashboard .btn {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

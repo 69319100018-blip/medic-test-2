@@ -963,7 +963,7 @@ function renderStock() {
             <div class="stock-item-head">
                 <div>
                     <strong>${escapeHtml(item.name)}</strong>
-                    ${isManager ? `<span class="stock-meta">👤 เพิ่มโดย ${escapeHtml(addedByName)}${item.date ? ` • ${item.date} ${item.time || ''}` : ''}</span>` : ''}
+                    ${isManager ? `<span class="stock-meta"><i class="bi bi-person" aria-hidden="true"></i> เพิ่มโดย ${escapeHtml(addedByName)}${item.date ? ` • ${item.date} ${item.time || ''}` : ''}</span>` : ''}
                 </div>
                 <span class="badge stock-${s.key}">${s.label}</span>
             </div>
@@ -971,8 +971,8 @@ function renderStock() {
                 <span>คงเหลือ <strong>${Number(item.quantity).toLocaleString('th-TH')}</strong> / ขั้นต่ำ ${Number(item.minQuantity).toLocaleString('th-TH')} ชิ้น</span>
                 ${isManager ? `<span>แหล่งที่มา: ${escapeHtml(item.source || 'ไม่ระบุ')}</span>` : ''}
                 ${s.missing > 0
-                    ? `<span class="stock-missing">⚠️ ขาดอีก ${s.missing.toLocaleString('th-TH')} ชิ้น</span>`
-                    : '<span class="stock-ok">✔ สต็อกเพียงพอ</span>'}
+                    ? `<span class="stock-missing"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> ขาดอีก ${s.missing.toLocaleString('th-TH')} ชิ้น</span>`
+                    : '<span class="stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> สต็อกเพียงพอ</span>'}
             </div>
             <div class="stock-item-actions">
                 ${isManager ? `
@@ -1848,10 +1848,10 @@ function renderLog() {
         const card = document.createElement('div');
         card.className = 'log-item';
         if (log.type === 'เข้าเวร') {
-            card.innerHTML = `<strong>✅ เข้าเวร</strong><span>${log.date} เวลา ${log.time}</span>`;
+            card.innerHTML = `<strong><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> เข้าเวร</strong><span>${log.date} เวลา ${log.time}</span>`;
         } else {
             const forced = log.isForced ? ' (บังคับ)' : '';
-            card.innerHTML = `<strong>🚪 ออกเวร</strong><span>${log.date} เวลา ${log.time} ${log.duration ? `(${log.duration})` : ''}${forced}</span>`;
+            card.innerHTML = `<strong><i class="bi bi-box-arrow-right" aria-hidden="true"></i> ออกเวร</strong><span>${log.date} เวลา ${log.time} ${log.duration ? `(${log.duration})` : ''}${forced}</span>`;
         }
         list.appendChild(card);
     });
