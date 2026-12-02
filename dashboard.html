@@ -412,7 +412,7 @@
                         </div>
                     </div>
                     <div class="fund-card hidden" id="fundAdminCard">
-                        <h3>⚙️ เพิ่มเงินฝาก/เงินสำรอง (สำหรับแอดมิน)</h3>
+                        <h3><i class="bi bi-sliders" aria-hidden="true"></i> เพิ่มเงินฝาก / เงินสำรอง (สำหรับแอดมิน)</h3>
                         <label>
                             จำนวนเงิน
                             <input id="fundAdminAmountInput" type="number" min="0" step="100" placeholder="กรอกจำนวนเงิน">
@@ -422,8 +422,8 @@
                             <input id="fundAdminNoteInput" type="text" placeholder="ระบุหมายเหตุ">
                         </label>
                         <div class="fund-actions">
-                            <button id="btnFundAddDeposit" class="btn btn-success" type="button">➕ เพิ่มเงินฝาก</button>
-                            <button id="btnFundAddReserve" class="btn btn-warning" type="button">➕ เพิ่มเงินสำรอง</button>
+                            <button id="btnFundAddDeposit" class="btn btn-success" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> เพิ่มเงินฝาก</button>
+                            <button id="btnFundAddReserve" class="btn btn-warning" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> เพิ่มเงินสำรอง</button>
                         </div>
                         <p class="help-text">เฉพาะแอดมินหรือ ผอ. เท่านั้นที่ทำรายการนี้ได้</p>
                     </div>
@@ -440,7 +440,7 @@
                 </div>
                 <div class="stock-layout">
                     <div class="fund-card hidden" id="stockAddFormWrap">
-                        <h3>➕ เพิ่มสต็อกอุปกรณ์</h3>
+                        <h3><i class="bi bi-box-seam" aria-hidden="true"></i> เพิ่มสต็อกอุปกรณ์</h3>
                         <label>
                             ชื่ออุปกรณ์
                             <input id="stockNameInput" type="text" placeholder="เช่น ถุงมือยาง, ชุด PPE, เวชภัณฑ์">
@@ -458,7 +458,7 @@
                             <input id="stockSourceInput" type="text" placeholder="เช่น จัดซื้อจากบริษัท X, ได้รับบริจาค">
                         </label>
                         <div class="fund-actions">
-                            <button id="btnAddStock" class="btn btn-success" type="button">📦 เพิ่มสต็อก</button>
+                            <button id="btnAddStock" class="btn btn-success" type="button"><i class="bi bi-box-seam" aria-hidden="true"></i> เพิ่มสต็อก</button>
                         </div>
                         <p class="help-text">ผู้เพิ่มรายการ: <strong id="stockAddedByLabel">-</strong></p>
                     </div>
@@ -526,7 +526,7 @@
                 </div>
                 <div class="stock-layout">
                     <div class="fund-card">
-                        <h3>➕ เพิ่มทะเบียนรถ</h3>
+                        <h3><i class="bi bi-plus-lg" aria-hidden="true"></i> เพิ่มทะเบียนรถ</h3>
                         <label>
                             เลขทะเบียน
                             <input id="vehiclePlateInput" type="text" placeholder="เช่น กข-1234, asd-2251">
@@ -536,7 +536,7 @@
                             <input id="vehicleModelInput" type="text" placeholder="เช่น Toyota Vios, Honda Click">
                         </label>
                         <div class="fund-actions">
-                            <button id="btnAddVehicle" class="btn btn-success" type="button">🚗 เพิ่มรถ</button>
+                            <button id="btnAddVehicle" class="btn btn-success" type="button"><i class="bi bi-car-front" aria-hidden="true"></i> เพิ่มรถ</button>
                         </div>
                         <p class="help-text">เพิ่มในนามผู้ใช้งาน: <strong id="vehicleOwnerLabel">-</strong></p>
                     </div>
@@ -546,7 +546,7 @@
                     </div>
                 </div>
                 <div class="stock-list-wrap hidden" id="vehicleAdminWrap">
-                    <h3 class="stock-list-title">🔍 ทะเบียนรถบุคลากร (แอดมิน/ผอ.)</h3>
+                    <h3 class="stock-list-title"><i class="bi bi-search" aria-hidden="true"></i> ทะเบียนรถบุคลากร (แอดมิน/ผอ.)</h3>
                     <div class="history-filter" style="margin-bottom:12px;">
                         <label for="vehicleOwnerFilter">เลือกดูรถของ</label>
                         <select id="vehicleOwnerFilter">
