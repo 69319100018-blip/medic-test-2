@@ -10,7 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/enterprise.css?v=20261127-admin-sheets-v1">
+    <link rel="stylesheet" href="css/enterprise.css?v=20261203-unslop-ui-ux">
+    <link rel="stylesheet" href="css/unslop-polish.css?v=20261203">
 </head>
 <body class="dashboard-body">
     <div class="bg-blob blob-1"></div>
@@ -458,7 +459,7 @@
                             <input id="stockSourceInput" type="text" placeholder="เช่น จัดซื้อจากบริษัท X, ได้รับบริจาค">
                         </label>
                         <div class="fund-actions">
-                            <button id="btnAddStock" class="btn btn-success" type="button">📦 เพิ่มสต็อก</button>
+                            <button id="btnAddStock" class="btn btn-success" type="button"><i class="bi bi-box-seam" aria-hidden="true"></i> เพิ่มสต็อก</button>
                         </div>
                         <p class="help-text">ผู้เพิ่มรายการ: <strong id="stockAddedByLabel">-</strong></p>
                     </div>
@@ -536,7 +537,7 @@
                             <input id="vehicleModelInput" type="text" placeholder="เช่น Toyota Vios, Honda Click">
                         </label>
                         <div class="fund-actions">
-                            <button id="btnAddVehicle" class="btn btn-success" type="button">🚗 เพิ่มรถ</button>
+                            <button id="btnAddVehicle" class="btn btn-success" type="button"><i class="bi bi-car-front" aria-hidden="true"></i> เพิ่มรถ</button>
                         </div>
                         <p class="help-text">เพิ่มในนามผู้ใช้งาน: <strong id="vehicleOwnerLabel">-</strong></p>
                     </div>
@@ -546,7 +547,7 @@
                     </div>
                 </div>
                 <div class="stock-list-wrap hidden" id="vehicleAdminWrap">
-                    <h3 class="stock-list-title">🔍 ทะเบียนรถบุคลากร (แอดมิน/ผอ.)</h3>
+                    <h3 class="stock-list-title"><i class="bi bi-search" aria-hidden="true"></i> ทะเบียนรถบุคลากร (แอดมิน/ผอ.)</h3>
                     <div class="history-filter" style="margin-bottom:12px;">
                         <label for="vehicleOwnerFilter">เลือกดูรถของ</label>
                         <select id="vehicleOwnerFilter">
