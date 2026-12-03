@@ -1,0 +1,325 @@
+/* Medic Shift Log visual refinement
+ * Direction: calm, exact, dependable night-shift operations.
+ * Inspired by Unslop (CC BY 4.0, Damir Sokolovsky) and UI/UX Pro Max (MIT).
+ * Keep the product structure and existing workflow; this file only refines presentation.
+ */
+
+:root {
+  --msl-motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --msl-motion-fast: 140ms;
+  --msl-ink: #17324d;
+  --msl-night: #0d1723;
+  --msl-night-surface: #142334;
+  --msl-night-raised: #192d40;
+  --msl-night-border: #30485d;
+  --msl-night-text: #eef4f8;
+  --msl-night-muted: #bdcbd7;
+  --msl-accent: #7fc5d2;
+}
+
+/* Dashboard: quiet, stable application chrome */
+body.dashboard-body {
+  background: #0d1723 !important;
+  color: var(--msl-night-text);
+}
+
+body.dashboard-body::before,
+body.dashboard-body::after {
+  display: none !important;
+}
+
+.page-dashboard > .dashboard-nav {
+  border: 1px solid #2c4257 !important;
+  background: #17283a !important;
+  box-shadow: none !important;
+}
+
+.page-dashboard > .dashboard-nav::before {
+  content: "เมนูระบบ" !important;
+  color: #a8bac9 !important;
+  font-family: var(--app-font) !important;
+  font-size: .78rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.page-dashboard .nav-link {
+  min-height: 44px;
+  border-radius: 8px !important;
+  font-size: .9rem;
+  font-weight: 500;
+  transition:
+    color var(--msl-motion-fast) var(--msl-motion-ease),
+    background-color var(--msl-motion-fast) var(--msl-motion-ease),
+    border-color var(--msl-motion-fast) var(--msl-motion-ease) !important;
+}
+
+.page-dashboard .nav-link:hover:not(.active) {
+  transform: none !important;
+  background: rgba(225, 238, 247, .07) !important;
+  border-color: rgba(190, 215, 232, .13) !important;
+}
+
+.page-dashboard .nav-link.active {
+  background: #24445e !important;
+  border-color: #3e6682 !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 var(--msl-accent) !important;
+  font-weight: 600 !important;
+}
+
+.page-dashboard .nav-link.active i {
+  color: #c2e8ed !important;
+}
+
+.page-dashboard > .topbar,
+.page-dashboard .panel {
+  box-shadow: none !important;
+}
+
+.page-dashboard .panel {
+  transition: border-color var(--msl-motion-fast) var(--msl-motion-ease) !important;
+}
+
+.page-dashboard .panel:hover,
+.page-dashboard .forceout-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.page-dashboard .btn,
+.page-dashboard .btn:hover:not(:disabled),
+.page-dashboard .btn:active:not(:disabled) {
+  transform: none !important;
+}
+
+.page-dashboard .btn {
+  min-height: 44px;
+  font-weight: 600;
+  transition:
+    color var(--msl-motion-fast) var(--msl-motion-ease),
+    background-color var(--msl-motion-fast) var(--msl-motion-ease),
+    border-color var(--msl-motion-fast) var(--msl-motion-ease),
+    opacity var(--msl-motion-fast) var(--msl-motion-ease) !important;
+}
+
+.page-dashboard .panel-header h2 {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.page-dashboard .panel-header .label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.page-dashboard .brand-text strong,
+.page-dashboard .time-label strong,
+.page-dashboard .status-card strong,
+.page-dashboard .forceout-card strong,
+.page-dashboard .current-duty-count,
+.page-dashboard .profile-stat strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark mode remains the default; the existing Num 9 toggle is unchanged. */
+.theme-dark .page-dashboard > .topbar {
+  border-color: var(--msl-night-border) !important;
+  background: #142334 !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .page-dashboard > .dashboard-nav {
+  border-color: var(--msl-night-border) !important;
+  background: #17283a !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .page-dashboard .nav-link.active {
+  border-color: #3e6682 !important;
+  background: #24445e !important;
+  box-shadow: inset 3px 0 0 var(--msl-accent) !important;
+}
+
+.theme-dark .page-dashboard .panel {
+  border-color: var(--msl-night-border) !important;
+  background: var(--msl-night-surface) !important;
+  color: var(--msl-night-text) !important;
+  box-shadow: none !important;
+}
+
+.theme-dark .page-dashboard .panel-profile,
+.theme-dark .page-dashboard .current-duty-panel,
+.theme-dark .page-dashboard .google-sheets-panel {
+  background: var(--msl-night-surface) !important;
+}
+
+.theme-dark .page-dashboard .fund-card,
+.theme-dark .page-dashboard .stock-stat,
+.theme-dark .page-dashboard .member-card,
+.theme-dark .page-dashboard .status-card,
+.theme-dark .page-dashboard .forceout-card,
+.theme-dark .page-dashboard .log-item,
+.theme-dark .page-dashboard .doctor-card {
+  box-shadow: none !important;
+}
+
+/* The alternate light theme keeps the same hierarchy and brand accent. */
+.page-dashboard:not(.theme-dark) > .topbar,
+.page-dashboard:not(.theme-dark) .panel {
+  box-shadow: 0 1px 2px rgba(17, 39, 64, .045) !important;
+}
+
+.page-dashboard:not(.theme-dark) > .dashboard-nav {
+  background: #17324d !important;
+  box-shadow: none !important;
+}
+
+.page-dashboard:not(.theme-dark) > .dashboard-nav::before {
+  color: #c0d1df !important;
+}
+
+.page-dashboard:not(.theme-dark) .nav-link.active {
+  background: #28536f !important;
+  border-color: #4a7691 !important;
+  box-shadow: inset 3px 0 0 #8bd0d8 !important;
+}
+
+.page-dashboard:not(.theme-dark) .nav-link:hover:not(.active) {
+  background: rgba(255, 255, 255, .09) !important;
+}
+
+/* Login and registration: keep the existing two-column composition. */
+body.login-body {
+  background: #edf3f8 !important;
+  color: #17324d;
+}
+
+.login-body .login-page {
+  background: #edf3f8 !important;
+}
+
+.login-body .login-brand {
+  background: #173653 !important;
+  border-color: #294a65 !important;
+  box-shadow: 0 12px 32px rgba(14, 37, 59, .12) !important;
+}
+
+.login-body .login-brand h1 {
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+.login-body .login-brand .status-pill {
+  border-radius: 8px !important;
+  letter-spacing: 0 !important;
+  font-weight: 500 !important;
+}
+
+.login-body .login-card {
+  border-color: #d6e2ec !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 28px rgba(17, 39, 64, .07) !important;
+}
+
+.login-body .card-header-row h2 {
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+.login-body .secure-badge {
+  letter-spacing: 0 !important;
+  font-weight: 600 !important;
+}
+
+.login-body .form-label {
+  color: #304b63 !important;
+  font-size: .95rem !important;
+  font-weight: 600 !important;
+}
+
+.login-body .input-wrap .form-control {
+  min-height: 48px;
+  border-radius: 9px !important;
+  font-size: 16px !important;
+}
+
+.login-body .btn-login {
+  min-height: 48px;
+  border-radius: 9px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+}
+
+.login-body .feature-chips span {
+  border-radius: 8px !important;
+}
+
+.login-body .page-footer {
+  color: #526a7f !important;
+}
+
+.login-body button,
+.login-body a,
+.page-dashboard button,
+.page-dashboard a,
+.calendar-overlay button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.login-body button:focus-visible,
+.login-body a:focus-visible,
+.login-body input:focus-visible,
+.page-dashboard button:focus-visible,
+.page-dashboard a:focus-visible,
+.page-dashboard input:focus-visible,
+.page-dashboard select:focus-visible,
+.page-dashboard textarea:focus-visible,
+.calendar-overlay button:focus-visible,
+.calendar-overlay input:focus-visible,
+.calendar-overlay textarea:focus-visible {
+  outline: 3px solid #72bfd0 !important;
+  outline-offset: 2px !important;
+}
+
+.theme-dark .page-dashboard button:focus-visible,
+.theme-dark .page-dashboard a:focus-visible,
+.theme-dark .page-dashboard input:focus-visible,
+.theme-dark .page-dashboard select:focus-visible,
+.theme-dark .page-dashboard textarea:focus-visible,
+.theme-dark .calendar-overlay button:focus-visible,
+.theme-dark .calendar-overlay input:focus-visible,
+.theme-dark .calendar-overlay textarea:focus-visible {
+  outline-color: #a1dce5 !important;
+}
+
+/* Keep small-screen controls operable without changing page structure. */
+@media (max-width: 600px) {
+  .page-dashboard .nav-link,
+  .page-dashboard .btn,
+  .page-dashboard .topbar-actions > button {
+    min-height: 44px;
+  }
+
+  .page-dashboard .panel {
+    padding: 16px !important;
+  }
+
+  .login-body .login-card {
+    padding: 24px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-dashboard *,
+  .login-body *,
+  .calendar-overlay * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
