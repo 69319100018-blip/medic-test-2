@@ -24,7 +24,8 @@
       .register-body .bg-controls { opacity: 1 !important; }
       .register-body .login-card { max-height: min(90vh, 720px); overflow-y: auto; }
     </style>
-    <link rel="stylesheet" href="css/enterprise.css?v=20261125-white-card-text">
+    <link rel="stylesheet" href="css/enterprise.css?v=20261203-unslop-ui-ux">
+    <link rel="stylesheet" href="css/unslop-polish.css?v=20261203">
 </head>
 <body class="login-body register-body">
     <!-- พื้นหลังรูป + วิดีโอ (สำรอง) -->
@@ -68,29 +69,29 @@
 
                 <div class="card-header-row">
                     <h2><i class="bi bi-person-plus"></i> สมัครสมาชิก</h2>
-                    <span class="secure-badge"><i class="bi bi-shield-plus"></i> NEW</span>
+                    <span class="secure-badge"><i class="bi bi-person-plus" aria-hidden="true"></i> สร้างบัญชี</span>
                 </div>
 
                 <form id="registerForm" autocomplete="on">
-                    <label class="form-label">ชื่อผู้ใช้ (สำหรับล็อกอิน)</label>
+                    <label class="form-label" for="regUsername">ชื่อผู้ใช้ (สำหรับล็อกอิน)</label>
                     <div class="input-wrap">
                         <input id="regUsername" type="text" class="form-control" placeholder="เช่น somchai.m" autocomplete="username" required>
                         <i class="bi bi-person field-icon"></i>
                     </div>
 
-                    <label class="form-label">ชื่อที่แสดง</label>
+                    <label class="form-label" for="regDisplayName">ชื่อที่แสดง</label>
                     <div class="input-wrap">
                         <input id="regDisplayName" type="text" class="form-control" placeholder="เช่น นพ.สมชาย ใจดี" autocomplete="name" required>
                         <i class="bi bi-card-text field-icon"></i>
                     </div>
 
-                    <label class="form-label">รหัสผ่าน</label>
+                    <label class="form-label" for="regPassword">รหัสผ่าน</label>
                     <div class="input-wrap">
                         <input id="regPassword" type="password" class="form-control" placeholder="อย่างน้อย 12 ตัว" autocomplete="new-password" required minlength="12">
                         <i class="bi bi-key field-icon"></i>
                     </div>
 
-                    <label class="form-label">ยืนยันรหัสผ่าน</label>
+                    <label class="form-label" for="regPassword2">ยืนยันรหัสผ่าน</label>
                     <div class="input-wrap">
                         <input id="regPassword2" type="password" class="form-control" placeholder="พิมพ์รหัสผ่านอีกครั้ง" autocomplete="new-password" required minlength="12">
                         <i class="bi bi-key-fill field-icon"></i>
