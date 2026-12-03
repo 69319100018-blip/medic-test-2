@@ -23,6 +23,16 @@ body.dashboard-body {
   color: var(--msl-night-text);
 }
 
+body.dashboard-body.theme-dark {
+  background: #0d1723 !important;
+  color: var(--msl-night-text);
+}
+
+body.dashboard-body:not(.theme-dark) {
+  background: #edf3f8 !important;
+  color: #17324d;
+}
+
 body.dashboard-body::before,
 body.dashboard-body::after {
   display: none !important;
