@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="css/unslop-polish.css?v=20261203">
 </head>
 <body class="dashboard-body">
+    <a class="skip-link" href="#workspaceMain">ข้ามไปยังเนื้อหาหลัก</a>
     <div class="bg-blob blob-1"></div>
     <div class="bg-blob blob-2"></div>
     <div class="bg-blob blob-3"></div>
@@ -117,7 +118,7 @@
         </div>
 
         <nav class="dashboard-nav" aria-label="เมนูหลัก">
-            <button class="nav-link active" data-target="overviewSection" aria-label="ภาพรวม">
+            <button class="nav-link active" data-target="overviewSection" aria-label="ภาพรวม" aria-current="page">
                 <i class="bi bi-grid-1x2"></i> ภาพรวม
             </button>
             <button class="nav-link" data-target="fundsSection" aria-label="เงินกองกลาง">
@@ -155,7 +156,7 @@
             </button>
         </nav>
 
-        <main class="dashboard-grid is-loading" id="workspaceMain" aria-busy="true">
+        <main class="dashboard-grid is-loading" id="workspaceMain" aria-busy="true" tabindex="-1">
             <div class="dashboard-skeleton" id="dashboardLoadingSkeleton" aria-hidden="true">
                 <div class="dashboard-skeleton-head">
                     <span class="dashboard-skeleton-avatar"></span>
@@ -247,10 +248,10 @@
                             <button type="button" class="current-duty-refresh" id="btnCurrentDutyRefresh" aria-label="รีเฟรชรายชื่อผู้เข้าเวร" title="รีเฟรชรายชื่อ"><i class="bi bi-arrow-clockwise"></i></button>
                         </div>
                     </div>
-                    <div class="current-duty-list" id="currentDutyList" aria-live="polite">
+                    <div class="current-duty-list" id="currentDutyList" aria-live="polite" aria-atomic="true">
                         <div class="current-duty-empty"><span class="current-duty-spinner"></span> กำลังโหลดรายชื่อผู้เข้าเวร...</div>
                     </div>
-                    <div class="current-duty-footer"><i class="bi bi-arrow-repeat"></i> อัปเดตอัตโนมัติทุก 30 วินาที <span id="currentDutyUpdated"></span></div>
+                    <div class="current-duty-footer"><i class="bi bi-arrow-repeat"></i> อัปเดตอัตโนมัติทุก 10 วินาที <span id="currentDutyUpdated"></span></div>
                 </section>
                 <section class="google-sheets-panel" id="googleSheetsPanel" aria-labelledby="googleSheetsTitle">
                     <div class="google-sheets-header">
@@ -702,7 +703,7 @@
 
             <div class="music-progress-wrap">
                 <span class="music-time" id="musicCurrent">0:00</span>
-                <input type="range" class="music-seek" id="musicSeek" min="0" max="100" value="0" disabled>
+                <input type="range" class="music-seek" id="musicSeek" aria-label="ตำแหน่งเพลง" min="0" max="100" value="0" disabled>
                 <span class="music-time" id="musicDuration">0:00</span>
             </div>
 
@@ -722,13 +723,13 @@
                 <button type="button" class="music-btn" id="musicVolumeBtn" title="เสียง">
                     <i class="bi bi-volume-up-fill" id="musicVolIcon"></i>
                 </button>
-                <input type="range" class="music-volume" id="musicVolume" min="0" max="1" step="0.05" value="0.8">
+                <input type="range" class="music-volume" id="musicVolume" aria-label="ระดับเสียงเพลง" min="0" max="1" step="0.05" value="0.8">
                 <button type="button" class="music-btn music-btn-collapse" id="musicCollapseBtn" title="หดย่อ">
                     <i class="bi bi-chevron-down" id="musicCollapseIcon"></i>
                 </button>
                 <!-- hidden file inputs -->
-                <input type="file" id="musicFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
-                <input type="file" id="musicFolderInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple webkitdirectory directory hidden>
+                <input type="file" id="musicFileInput" aria-label="เลือกไฟล์เพลง" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
+                <input type="file" id="musicFolderInput" aria-label="เลือกโฟลเดอร์เพลง" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple webkitdirectory directory hidden>
             </div>
         </div>
         <audio id="musicAudio" preload="metadata"></audio>
@@ -738,6 +739,7 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <script src="js/api-client.js"></script>
     <script src="js/app.js?v=20261127-auto-refresh-v2"></script>
+    <script src="js/award-nav-a11y.js?v=20261203-award"></script>
     <script src="js/neon-bridge.js"></script>
 </body>
 </html>

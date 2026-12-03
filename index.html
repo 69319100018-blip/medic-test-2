@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/unslop-polish.css?v=20261203">
 </head>
 <body class="login-body">
+    <a class="skip-link" href="#loginForm">ข้ามไปยังเนื้อหาหลัก</a>
     <!-- พื้นหลังรูป + วิดีโอ (สำรอง) -->
     <!-- รูปสำรอง ถ้าวิดีโอยังโหลดไม่ทัน -->
     <div class="login-bg-image" id="loginBgImage" style="background-image:url('assets/images/bg-fivem.png')"></div>
@@ -61,7 +62,7 @@
                     <span class="secure-badge"><i class="bi bi-lock-fill" aria-hidden="true"></i> บัญชีผู้ใช้</span>
                 </div>
 
-                <form id="loginForm" autocomplete="on">
+                <form id="loginForm" autocomplete="on" tabindex="-1">
                     <label class="form-label" for="usernameInput">ชื่อผู้ใช้</label>
                     <div class="input-wrap">
                         <input id="usernameInput" type="text" class="form-control" name="username" placeholder="Username" autocomplete="username" required>
