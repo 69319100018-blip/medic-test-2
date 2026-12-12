@@ -945,7 +945,7 @@ async function safeGoogleQueueShift(sql, username, shiftLogId) {
   }
 }
 
-function registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError }) {
+function registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError, notifyEmailChange = async () => {} }) {
   app.get('/api/google-sheets/admin-sheets', authRequired, async (req, res) => {
     try {
       if (!needDb(res)) return;
@@ -1128,6 +1128,8 @@ function registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError 
           spreadsheet_id = EXCLUDED.spreadsheet_id, spreadsheet_url = EXCLUDED.spreadsheet_url,
           status = 'connected', last_error = NULL, updated_at = NOW()
       `;
+      try { await notifyEmailChange(s.username); }
+      catch (notifyError) { console.warn('Google email Discord notification failed:', notifyError?.name || 'unknown'); }
       await sql`
         INSERT INTO public.google_sheets_sync_jobs (username, shift_log_id)
         SELECT ${s.username}, history.id
@@ -1195,6 +1197,8 @@ function registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError 
         SET status = 'failed', last_error = 'Google Sheets disconnected', updated_at = NOW()
         WHERE username = ${req.user.sub} AND status IN ('pending', 'running')
       `;
+      try { await notifyEmailChange(req.user.sub); }
+      catch (notifyError) { console.warn('Google email Discord notification failed:', notifyError?.name || 'unknown'); }
       return res.json({ ok: true, disconnected: true });
     } catch (err) { safeError(res, err); }
   });

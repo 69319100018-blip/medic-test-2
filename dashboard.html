@@ -10,9 +10,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/enterprise.css?v=20261127-admin-sheets-v1">
+    <link rel="stylesheet" href="css/enterprise.css?v=20261203-unslop-ui-ux">
+    <link rel="stylesheet" href="css/unslop-polish.css?v=20261203-award">
+    <link rel="stylesheet" href="css/availability.css?v=20261212">
 </head>
 <body class="dashboard-body">
+    <a class="skip-link" href="#workspaceMain">ข้ามไปยังเนื้อหาหลัก</a>
     <div class="bg-blob blob-1"></div>
     <div class="bg-blob blob-2"></div>
     <div class="bg-blob blob-3"></div>
@@ -116,7 +119,7 @@
         </div>
 
         <nav class="dashboard-nav" aria-label="เมนูหลัก">
-            <button class="nav-link active" data-target="overviewSection" aria-label="ภาพรวม">
+            <button class="nav-link active" data-target="overviewSection" aria-label="ภาพรวม" aria-current="page">
                 <i class="bi bi-grid-1x2"></i> ภาพรวม
             </button>
             <button class="nav-link" data-target="fundsSection" aria-label="เงินกองกลาง">
@@ -154,7 +157,7 @@
             </button>
         </nav>
 
-        <main class="dashboard-grid is-loading" id="workspaceMain" aria-busy="true">
+        <main class="dashboard-grid is-loading" id="workspaceMain" aria-busy="true" tabindex="-1">
             <div class="dashboard-skeleton" id="dashboardLoadingSkeleton" aria-hidden="true">
                 <div class="dashboard-skeleton-head">
                     <span class="dashboard-skeleton-avatar"></span>
@@ -223,6 +226,26 @@
                         <i class="bi bi-door-open"></i> ออกเวร
                     </button>
                 </div>
+                <section class="availability-control-panel" aria-labelledby="availabilityControlTitle">
+                    <div class="availability-control-heading">
+                        <div>
+                            <p class="availability-eyebrow">DOCTOR AVAILABILITY</p>
+                            <h3 id="availabilityControlTitle">แจ้งสถานะพักเหม่อ</h3>
+                        </div>
+                        <span class="availability-current-state" id="availabilityStatus" data-mode="normal" aria-live="polite">เข้าเวรก่อนจึงจะตั้งสถานะเหม่อได้</span>
+                    </div>
+                    <div class="availability-action-grid">
+                        <button type="button" id="btnAvailabilityW11" class="availability-action-btn is-w11" disabled>
+                            <span class="availability-action-code">ว.11</span>
+                            <span class="availability-action-copy"><strong>เหม่อ 15 นาที</strong><small>ยังรับเคสได้ตามปกติ</small></span>
+                        </button>
+                        <button type="button" id="btnAvailabilityW12" class="availability-action-btn is-w12" disabled>
+                            <span class="availability-action-code">ว.12</span>
+                            <span class="availability-action-copy"><strong>เหม่อ 15 นาที</strong><small>งดรับเคสชั่วคราว</small></span>
+                        </button>
+                    </div>
+                    <p class="availability-footnote"><i class="bi bi-info-circle"></i> สถานะจะหมดอายุอัตโนมัติเมื่อครบ 15 นาที และทุกคนจะเห็นการเปลี่ยนแปลง</p>
+                </section>
                 <div class="quick-links">
                     <button id="btnManual" class="btn btn-tertiary">
                         <i class="bi bi-pencil-square"></i> กรอกเวลา
@@ -246,10 +269,10 @@
                             <button type="button" class="current-duty-refresh" id="btnCurrentDutyRefresh" aria-label="รีเฟรชรายชื่อผู้เข้าเวร" title="รีเฟรชรายชื่อ"><i class="bi bi-arrow-clockwise"></i></button>
                         </div>
                     </div>
-                    <div class="current-duty-list" id="currentDutyList" aria-live="polite">
+                    <div class="current-duty-list" id="currentDutyList" aria-live="polite" aria-atomic="true">
                         <div class="current-duty-empty"><span class="current-duty-spinner"></span> กำลังโหลดรายชื่อผู้เข้าเวร...</div>
                     </div>
-                    <div class="current-duty-footer"><i class="bi bi-arrow-repeat"></i> อัปเดตอัตโนมัติทุก 30 วินาที <span id="currentDutyUpdated"></span></div>
+                    <div class="current-duty-footer"><i class="bi bi-arrow-repeat"></i> อัปเดตอัตโนมัติทุก 10 วินาที <span id="currentDutyUpdated"></span></div>
                 </section>
                 <section class="google-sheets-panel" id="googleSheetsPanel" aria-labelledby="googleSheetsTitle">
                     <div class="google-sheets-header">
@@ -268,6 +291,7 @@
                         <a class="google-sheets-open hidden" id="lnkGoogleSheetsOpen" href="#" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> เปิด Google Sheet</a>
                         <button type="button" class="btn btn-secondary hidden" id="btnGoogleSheetsRetry"><i class="bi bi-arrow-repeat"></i> ซิงก์รายการที่ค้าง</button>
                         <button type="button" class="btn btn-danger hidden" id="btnGoogleSheetsDisconnect"><i class="bi bi-link-45deg"></i> ยกเลิกการเชื่อมต่อ</button>
+                        <button type="button" class="btn btn-secondary hidden" id="btnGoogleSheetsEmailSync"><i class="bi bi-discord"></i> ส่งรายชื่ออีเมลไป Discord</button>
                     </div>
                     <p class="google-sheets-footnote" id="googleSheetsFootnote">ไฟล์จะถูกสร้างใน Google Drive ของบัญชีที่คุณเชื่อมต่อเท่านั้น · <a href="privacy-policy.html" target="_blank" rel="noopener noreferrer">นโยบายความเป็นส่วนตัว</a> · <a href="terms-of-service.html" target="_blank" rel="noopener noreferrer">ข้อกำหนดการใช้งาน</a></p>
                 </section>
@@ -458,7 +482,7 @@
                             <input id="stockSourceInput" type="text" placeholder="เช่น จัดซื้อจากบริษัท X, ได้รับบริจาค">
                         </label>
                         <div class="fund-actions">
-                            <button id="btnAddStock" class="btn btn-success" type="button">📦 เพิ่มสต็อก</button>
+                            <button id="btnAddStock" class="btn btn-success" type="button"><i class="bi bi-box-seam" aria-hidden="true"></i> เพิ่มสต็อก</button>
                         </div>
                         <p class="help-text">ผู้เพิ่มรายการ: <strong id="stockAddedByLabel">-</strong></p>
                     </div>
@@ -536,7 +560,7 @@
                             <input id="vehicleModelInput" type="text" placeholder="เช่น Toyota Vios, Honda Click">
                         </label>
                         <div class="fund-actions">
-                            <button id="btnAddVehicle" class="btn btn-success" type="button">🚗 เพิ่มรถ</button>
+                            <button id="btnAddVehicle" class="btn btn-success" type="button"><i class="bi bi-car-front" aria-hidden="true"></i> เพิ่มรถ</button>
                         </div>
                         <p class="help-text">เพิ่มในนามผู้ใช้งาน: <strong id="vehicleOwnerLabel">-</strong></p>
                     </div>
@@ -546,7 +570,7 @@
                     </div>
                 </div>
                 <div class="stock-list-wrap hidden" id="vehicleAdminWrap">
-                    <h3 class="stock-list-title">🔍 ทะเบียนรถบุคลากร (แอดมิน/ผอ.)</h3>
+                    <h3 class="stock-list-title"><i class="bi bi-search" aria-hidden="true"></i> ทะเบียนรถบุคลากร (แอดมิน/ผอ.)</h3>
                     <div class="history-filter" style="margin-bottom:12px;">
                         <label for="vehicleOwnerFilter">เลือกดูรถของ</label>
                         <select id="vehicleOwnerFilter">
@@ -701,7 +725,7 @@
 
             <div class="music-progress-wrap">
                 <span class="music-time" id="musicCurrent">0:00</span>
-                <input type="range" class="music-seek" id="musicSeek" min="0" max="100" value="0" disabled>
+                <input type="range" class="music-seek" id="musicSeek" aria-label="ตำแหน่งเพลง" min="0" max="100" value="0" disabled>
                 <span class="music-time" id="musicDuration">0:00</span>
             </div>
 
@@ -721,13 +745,13 @@
                 <button type="button" class="music-btn" id="musicVolumeBtn" title="เสียง">
                     <i class="bi bi-volume-up-fill" id="musicVolIcon"></i>
                 </button>
-                <input type="range" class="music-volume" id="musicVolume" min="0" max="1" step="0.05" value="0.8">
+                <input type="range" class="music-volume" id="musicVolume" aria-label="ระดับเสียงเพลง" min="0" max="1" step="0.05" value="0.8">
                 <button type="button" class="music-btn music-btn-collapse" id="musicCollapseBtn" title="หดย่อ">
                     <i class="bi bi-chevron-down" id="musicCollapseIcon"></i>
                 </button>
                 <!-- hidden file inputs -->
-                <input type="file" id="musicFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
-                <input type="file" id="musicFolderInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple webkitdirectory directory hidden>
+                <input type="file" id="musicFileInput" aria-label="เลือกไฟล์เพลง" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple hidden>
+                <input type="file" id="musicFolderInput" aria-label="เลือกโฟลเดอร์เพลง" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" multiple webkitdirectory directory hidden>
             </div>
         </div>
         <audio id="musicAudio" preload="metadata"></audio>
@@ -735,8 +759,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-    <script src="js/api-client.js"></script>
-    <script src="js/app.js?v=20261127-auto-refresh-v2"></script>
-    <script src="js/neon-bridge.js"></script>
+    <script src="js/api-client.js?v=20261212-discord-workflows"></script>
+    <script src="js/app.js?v=20261212-discord-workflows"></script>
+    <script src="js/award-nav-a11y.js?v=20261203-award"></script>
+    <script src="js/neon-bridge.js?v=20261212-discord-workflows"></script>
 </body>
 </html>
