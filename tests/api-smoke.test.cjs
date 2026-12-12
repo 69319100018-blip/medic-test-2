@@ -376,7 +376,8 @@ test('personal Google Sheets integration uses least-privilege OAuth and encrypte
   assert.match(source, /ON CONFLICT \(shift_log_id\)/);
   assert.match(source, /app\.get\('\/api\/cron\/google-sheets-sync'/);
   assert.match(source, /rerun_requested/);
-  assert.match(source, /import\('@vercel\/functions'\)/);
+  assert.match(source, /async function scheduleBackground\(task\)/);
+  assert.match(source, /await task\(\);/);
   const deploymentConfig = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
   assert.equal(deploymentConfig.crons[0].schedule, '0 17 * * *');
   const statusStart = source.indexOf("app.get('/api/google-sheets/status'");
