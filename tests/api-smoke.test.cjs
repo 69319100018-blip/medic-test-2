@@ -334,6 +334,11 @@ test('Google Sheets enterprise design preserves payroll data and is available on
   assert.match(source, /'รวมเวลา', 'ค่าตอบแทนรวม'/);
   assert.match(source, /pattern: '\[h\]:mm'/);
   assert.match(source, /setDataValidation/);
+  assert.match(source, /protectedRange: \{\s*protectedRangeId: existing\.protectedRangeId/s);
+  assert.doesNotMatch(source, /updateProtectedRange: \{\s*protectedRangeId:/);
+  assert.match(source, /type: 'CUSTOM_FORMULA'/);
+  assert.match(source, /\$\{String\.fromCharCode\(65 \+ column\)\}3/);
+  assert.match(source, /async function scheduleBackground\(task\) \{[\s\S]*?await task\(\);[\s\S]*?return 'completed';/);
   assert.match(source, /'ไม่พบยศตาม Role'/);
   assert.match(html, /id="btnGoogleSheetsDesign"/);
   assert.match(app, /formatPersonalGoogleSheets\(\)/);
@@ -371,7 +376,8 @@ test('personal Google Sheets integration uses least-privilege OAuth and encrypte
   assert.match(source, /ON CONFLICT \(shift_log_id\)/);
   assert.match(source, /app\.get\('\/api\/cron\/google-sheets-sync'/);
   assert.match(source, /rerun_requested/);
-  assert.match(source, /import\('@vercel\/functions'\)/);
+  assert.match(source, /async function scheduleBackground\(task\)/);
+  assert.match(source, /await task\(\);/);
   const deploymentConfig = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
   assert.equal(deploymentConfig.crons[0].schedule, '0 17 * * *');
   const statusStart = source.indexOf("app.get('/api/google-sheets/status'");

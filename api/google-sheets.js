@@ -476,7 +476,10 @@ async function applyPayrollSheetDesign(
           rule: {
             ranges: [{ sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: column, endColumnIndex: column + 1 }],
             booleanRule: {
-              condition: { type: 'BOOLEAN', values: [{ userEnteredValue: value }] },
+              condition: {
+                type: 'CUSTOM_FORMULA',
+                values: [{ userEnteredValue: `=${String.fromCharCode(65 + column)}3=${value}` }]
+              },
               format: { backgroundColor, textFormat: { foregroundColor, bold: true } }
             }
           },
@@ -679,8 +682,8 @@ async function ensurePayrollTabs(token, spreadsheetId, weekStart, ownerEmail, ad
     if (existing?.protectedRangeId) {
       protectionRequests.push({
         updateProtectedRange: {
-          protectedRangeId: existing.protectedRangeId,
           protectedRange: {
+            protectedRangeId: existing.protectedRangeId,
             warningOnly: false,
             editors: { users: protectedEditors, groups: [], domainUsersCanEdit: false }
           },
