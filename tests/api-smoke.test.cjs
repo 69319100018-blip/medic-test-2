@@ -288,6 +288,7 @@ test('Google Sheets endpoints require an authenticated Medic session and a cron 
     fetch(`${apiUrl}/api/google-sheets/connect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
     fetch(`${apiUrl}/api/google-sheets/disconnect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
     fetch(`${apiUrl}/api/google-sheets/retry`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+    fetch(`${apiUrl}/api/google-sheets/design`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
     fetch(`${apiUrl}/api/cron/google-sheets-sync`)
   ]);
   for (const response of responses) assert.equal(response.status, 401);
@@ -316,6 +317,28 @@ test('shift check-in and check-out enqueue only the signed-in user\'s own log fo
   assert.match(source, /RETURNING shift\.id AS shift_log_id/);
 });
 
+
+test('Google Sheets enterprise design preserves payroll data and is available only to the connected owner', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'api', 'google-sheets.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const client = fs.readFileSync(path.join(__dirname, '..', 'js', 'api-client.js'), 'utf8');
+
+  assert.match(source, /app\.post\('\/api\/google-sheets\/design', authRequired/);
+  assert.match(source, /WHERE username = \$\{req\.user\.sub\}/);
+  assert.match(source, /syncAllWeeklyTabsForConnection\(sql, connection\)/);
+  assert.match(source, /frozenColumnCount: 2/);
+  assert.match(source, /conditionalFormats\)/);
+  assert.match(source, /'รวมเวลา', 'ค่าตอบแทนรวม'/);
+  assert.match(source, /pattern: '\[h\]:mm'/);
+  assert.match(source, /setDataValidation/);
+  assert.match(source, /'ไม่พบยศตาม Role'/);
+  assert.match(html, /id="btnGoogleSheetsDesign"/);
+  assert.match(app, /formatPersonalGoogleSheets\(\)/);
+  assert.match(client, /apiGoogleSheetsDesign\(\)/);
+});
 
 test('personal Google Sheets endpoints require an authenticated user and a protected cron token', async () => {
   const responses = await Promise.all([
