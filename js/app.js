@@ -2669,8 +2669,8 @@ function calendarIsoDate(date) {
 function calendarDateFromIso(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
     if (!match) return new Date(Date.UTC(2000, 0, 1, 12));
-    const [, year, month, day] = match.map(Number);
-    return new Date(Date.UTC(year, month - 1, day, 12));
+    const [, year, month, day] = match;
+    return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
 }
 
 function calendarMonthDate(year, monthIndex, day = 1) {
