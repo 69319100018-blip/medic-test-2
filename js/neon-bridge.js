@@ -120,59 +120,6 @@
     window.saveDoctorsLocal = () => {};
     window.saveStockWithdrawalsLocal = () => {};
 
-    window.handleCheckIn = async function () {
-      const btn = document.getElementById('btnCheckIn');
-      if (btn) btn.disabled = true;
-      try {
-        await apiCheckIn();
-        shiftLog = await apiLoadShifts();
-        if (typeof refreshShiftViews === 'function') refreshShiftViews();
-        if (typeof celebrate === 'function') {
-          celebrate({ particleCount: 110, spread: 80, origin: { y: 0.65 }, colors: ['#22c55e', '#2563eb', '#a78bfa', '#fbbf24'] });
-        }
-        if (typeof showAlert === 'function') {
-          showAlert('เข้าเวรสำเร็จ', `${userProfiles[currentUser]?.name || currentUser} เข้าเวรเรียบร้อย`, 'success');
-        }
-      } catch (err) {
-        if (typeof showAlert === 'function') showAlert('เข้าเวรไม่สำเร็จ', err.message, 'error');
-      } finally {
-        if (typeof updateActionButtons === 'function') updateActionButtons();
-      }
-    };
-
-    window.handleCheckOut = async function () {
-      const btn = document.getElementById('btnCheckOut');
-      if (btn) btn.disabled = true;
-      try {
-        const result = await apiCheckOut(currentUser, false);
-        shiftLog = await apiLoadShifts();
-        if (typeof refreshShiftViews === 'function') refreshShiftViews();
-        if (typeof celebrate === 'function') {
-          celebrate({ particleCount: 60, spread: 60, origin: { y: 0.65 }, colors: ['#f87171', '#fb923c', '#fbbf24'] });
-        }
-        if (typeof showAlert === 'function') {
-          showAlert('ออกเวรสำเร็จ', `${userProfiles[currentUser]?.name || currentUser} ออกเวรเรียบร้อย (${result.duration || ''})`, 'success');
-        }
-      } catch (err) {
-        if (typeof showAlert === 'function') showAlert('ออกเวรไม่สำเร็จ', err.message, 'error');
-      } finally {
-        if (typeof updateActionButtons === 'function') updateActionButtons();
-      }
-    };
-
-    window.confirmForceOut = async function (username) {
-      try {
-        await apiCheckOut(username, true);
-        shiftLog = await apiLoadShifts();
-        if (typeof refreshShiftViews === 'function') refreshShiftViews();
-        if (typeof showAlert === 'function') {
-          showAlert('ออกเวรสำเร็จ', `${userProfiles[username]?.name || username} ถูกออกเวรเรียบร้อยแล้ว`, 'success');
-        }
-      } catch (err) {
-        if (typeof showAlert === 'function') showAlert('ทำรายการไม่สำเร็จ', err.message, 'error');
-      }
-    };
-
     window.handleSetAvailability = async function (mode) {
       if (!['ว.11', 'ว.12'].includes(mode)) return;
       if (availabilityActionBusy) return;
