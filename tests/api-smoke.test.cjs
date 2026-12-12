@@ -324,20 +324,23 @@ test('personal Google Sheets integration is removed and manual attendance is res
   assert.doesNotMatch(api, /registerGoogleSheetsRoutes|safeGoogleQueueShift|safeGoogleRefreshUserSheets|GOOGLE_OAUTH|google_sheets|google-sheets/);
   assert.doesNotMatch(app, /Google Sheets|googleSheets|apiLoadAdminSheets|payroll-sheet-link|apiGoogleSheets/);
   assert.doesNotMatch(client, /apiGoogleSheets|apiLoadAdminSheets|google-sheets/);
-  assert.doesNotMatch(bridge, /apiCheckIn\(|apiCheckOut\(|handleCheckIn = async|handleCheckOut = async/);
+  assert.ok(!bridge.includes('apiCheckIn('));
+  assert.ok(!bridge.includes('apiCheckOut('));
+  assert.ok(!bridge.includes('handleCheckIn = async'));
+  assert.ok(!bridge.includes('handleCheckOut = async'));
   assert.doesNotMatch(html, /googleSheetsPanel|Google Sheets ส่วนตัว|google-sheets-panel/);
   assert.equal(config.crons?.some((cron) => String(cron.path).includes('google-sheets')), false);
   assert.equal(pkg.dependencies['@vercel/functions'], undefined);
   assert.match(html, /id="manualAttendancePanel"/);
   assert.match(html, /id="manualAttendanceForm"/);
   assert.match(html, /id="manualAttendanceUser"/);
-  assert.match(api, /app\.post\('\/api\/shift-checkin', authRequired, attendanceManagerRequired/);
-  assert.match(api, /app\.post\('\/api\/shift-checkout', authRequired, attendanceManagerRequired/);
-  assert.match(api, /function isAttendanceManager\(user\)/);
-  assert.match(api, /role\.startsWith\('ผอ\.'\)/);
-  assert.match(api, /recorded_by AS "recordedBy"/);
-  assert.match(api, /recorded_by\)/);
-  assert.match(api, /timeZone: 'Asia\/Bangkok'/);
+  assert.ok(api.includes("app.post('/api/shift-checkin', authRequired, attendanceManagerRequired"));
+  assert.ok(api.includes("app.post('/api/shift-checkout', authRequired, attendanceManagerRequired"));
+  assert.ok(api.includes('function isAttendanceManager(user)'));
+  assert.ok(api.includes("role.startsWith('ผอ.')"));
+  assert.ok(api.includes('recorded_by AS "recordedBy"'));
+  assert.ok(api.includes('recorded_by)'));
+  assert.ok(api.includes("timeZone: 'Asia/Bangkok'"));
 
   const responses = await Promise.all([
     fetch(`${apiUrl}/api/shift-checkin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'doctor', date: '2026-12-12', time: '09:00' }) }),
