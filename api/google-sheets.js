@@ -1,6 +1,7 @@
 
 'use strict';
 const crypto = require('node:crypto');
+const { waitUntil } = require('@vercel/functions');
 const { PAY_GRADE_RATES, getPayrollInfoForRole } = require('./pay-grade');
 const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'];
 const TAB = 'บันทึกเวร';
@@ -476,7 +477,10 @@ async function applyPayrollSheetDesign(
           rule: {
             ranges: [{ sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: column, endColumnIndex: column + 1 }],
             booleanRule: {
-              condition: { type: 'BOOLEAN', values: [{ userEnteredValue: value }] },
+              condition: {
+                type: 'CUSTOM_FORMULA',
+                values: [{ userEnteredValue: `=${String.fromCharCode(65 + column)}3=${value}` }]
+              },
               format: { backgroundColor, textFormat: { foregroundColor, bold: true } }
             }
           },
@@ -679,8 +683,8 @@ async function ensurePayrollTabs(token, spreadsheetId, weekStart, ownerEmail, ad
     if (existing?.protectedRangeId) {
       protectionRequests.push({
         updateProtectedRange: {
-          protectedRangeId: existing.protectedRangeId,
           protectedRange: {
+            protectedRangeId: existing.protectedRangeId,
             warningOnly: false,
             editors: { users: protectedEditors, groups: [], domainUsersCanEdit: false }
           },
@@ -1012,17 +1016,12 @@ async function syncShift(sql, connection, id) {
 }
 
 async function scheduleBackground(task) {
-  if (process.env.VERCEL) {
-    try {
-      const { waitUntil } = await import('@vercel/functions');
-      const work = Promise.resolve().then(task).catch((err) => {
-        console.error('Google Sheets background task failed:', err.code || err.name || 'unknown');
-      });
-      waitUntil(work);
-      return 'scheduled';
-    } catch (err) {
-      console.error('Google Sheets background scheduling unavailable:', err.code || err.name || 'unknown');
-    }
+  if (process.env.VERCEL === '1') {
+    const work = Promise.resolve().then(task).catch((err) => {
+      console.error('Google Sheets background task failed:', err.code || err.name || 'unknown');
+    });
+    waitUntil(work);
+    return 'scheduled';
   }
   await task();
   return 'completed';
