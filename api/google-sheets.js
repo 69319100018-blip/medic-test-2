@@ -186,7 +186,7 @@ function weeklyTabName(weekStart) {
 }
 
 async function spreadsheetMetadata(token, spreadsheetId) {
-  return sheetsCall(token, spreadsheetId, 'GET', '?fields=sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description,range))');
+  return sheetsCall(token, spreadsheetId, 'GET', '?fields=sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description,range),conditionalFormats)');
 }
 
 function sheetA1Range(title, cells) {
@@ -204,20 +204,38 @@ async function updateSheetValues(token, spreadsheetId, range, values, inputOptio
 }
 
 
-async function applyPayrollSheetDesign(token, spreadsheetId, shiftSheetId, rankSheetId, weekSheetId) {
+async function applyPayrollSheetDesign(
+  token, spreadsheetId, shiftSheetId, rankSheetId, weekSheetId, weekHasConditionalFormats = false
+) {
   const requests = [];
-  const navy = { red: 0.10, green: 0.25, blue: 0.38 };
-  const navyText = { red: 0.12, green: 0.22, blue: 0.32 };
-  const paleBlue = { red: 0.88, green: 0.94, blue: 0.98 };
-  const veryLight = { red: 0.96, green: 0.98, blue: 0.99 };
-  const white = { red: 1, green: 1, blue: 1 };
-  const borderColor = { red: 0.78, green: 0.85, blue: 0.90 };
-  const updateGrid = (sheetId, frozenRowCount) => {
+  const colors = {
+    navy: { red: 0.063, green: 0.165, blue: 0.263 },
+    blue: { red: 0.122, green: 0.306, blue: 0.475 },
+    blueText: { red: 0.10, green: 0.22, blue: 0.34 },
+    white: { red: 1, green: 1, blue: 1 },
+    canvas: { red: 0.985, green: 0.993, blue: 0.998 },
+    paleBlue: { red: 0.925, green: 0.957, blue: 0.982 },
+    paleTeal: { red: 0.925, green: 0.973, blue: 0.969 },
+    paleGold: { red: 1, green: 0.973, blue: 0.89 },
+    paleGreen: { red: 0.91, green: 0.965, blue: 0.925 },
+    border: { red: 0.82, green: 0.87, blue: 0.91 },
+    softBorder: { red: 0.90, green: 0.93, blue: 0.95 }
+  };
+
+  const updateGrid = (sheetId, frozenRowCount, frozenColumnCount, tabColor) => {
     if (sheetId == null) return;
     requests.push({
       updateSheetProperties: {
-        properties: { sheetId, gridProperties: { hideGridlines: true, frozenRowCount } },
-        fields: 'gridProperties.hideGridlines,gridProperties.frozenRowCount'
+        properties: {
+          sheetId,
+          tabColor,
+          gridProperties: {
+            hideGridlines: true,
+            frozenRowCount,
+            frozenColumnCount
+          }
+        },
+        fields: 'tabColor,gridProperties.hideGridlines,gridProperties.frozenRowCount,gridProperties.frozenColumnCount'
       }
     });
   };
@@ -228,17 +246,24 @@ async function applyPayrollSheetDesign(token, spreadsheetId, shiftSheetId, rankS
       fields: 'pixelSize'
     }
   });
+  const rowHeight = (sheetId, start, end, pixels) => requests.push({
+    updateDimensionProperties: {
+      range: { sheetId, dimension: 'ROWS', startIndex: start, endIndex: end },
+      properties: { pixelSize: pixels },
+      fields: 'pixelSize'
+    }
+  });
   const header = (sheetId, rowStart, rowEnd, columns) => requests.push({
     repeatCell: {
       range: { sheetId, startRowIndex: rowStart, endRowIndex: rowEnd, startColumnIndex: 0, endColumnIndex: columns },
       cell: { userEnteredFormat: {
-        backgroundColor: navy,
-        textFormat: { foregroundColor: white, bold: true, fontSize: 10 },
+        backgroundColor: colors.blue,
+        textFormat: { foregroundColor: colors.white, bold: true, fontSize: 10 },
         horizontalAlignment: 'CENTER',
         verticalAlignment: 'MIDDLE',
         wrapStrategy: 'WRAP',
         borders: {
-          bottom: { style: 'SOLID_MEDIUM', color: borderColor }
+          bottom: { style: 'SOLID_MEDIUM', color: colors.border }
         }
       } },
       fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy,borders)'
@@ -248,13 +273,13 @@ async function applyPayrollSheetDesign(token, spreadsheetId, shiftSheetId, rankS
     repeatCell: {
       range: { sheetId, startRowIndex: rowStart, endRowIndex: rowEnd, startColumnIndex: 0, endColumnIndex: columns },
       cell: { userEnteredFormat: {
-        backgroundColor: veryLight,
-        textFormat: { foregroundColor: navyText, fontSize: 10 },
+        backgroundColor: colors.white,
+        textFormat: { foregroundColor: colors.blueText, fontSize: 10 },
         verticalAlignment: 'MIDDLE',
         wrapStrategy: 'WRAP',
         borders: {
-          bottom: { style: 'SOLID', color: borderColor },
-          right: { style: 'SOLID', color: { red: 0.90, green: 0.93, blue: 0.95 } }
+          bottom: { style: 'SOLID', color: colors.softBorder },
+          right: { style: 'SOLID', color: colors.softBorder }
         }
       } },
       fields: 'userEnteredFormat(backgroundColor,textFormat,verticalAlignment,wrapStrategy,borders)'
@@ -262,82 +287,168 @@ async function applyPayrollSheetDesign(token, spreadsheetId, shiftSheetId, rankS
   });
 
   if (shiftSheetId != null) {
-    updateGrid(shiftSheetId, 1);
+    updateGrid(shiftSheetId, 1, 0, colors.blue);
     header(shiftSheetId, 0, 1, 8);
     body(shiftSheetId, 1, 100, 8);
-    width(shiftSheetId, 0, 1, 110);
-    width(shiftSheetId, 1, 2, 125);
-    width(shiftSheetId, 2, 3, 190);
-    width(shiftSheetId, 3, 4, 155);
-    width(shiftSheetId, 4, 6, 120);
-    width(shiftSheetId, 6, 7, 130);
-    width(shiftSheetId, 7, 8, 125);
+    [88, 112, 190, 150, 112, 112, 125, 130].forEach((pixels, index) =>
+      width(shiftSheetId, index, index + 1, pixels)
+    );
+    rowHeight(shiftSheetId, 0, 1, 42);
+    rowHeight(shiftSheetId, 1, 100, 34);
     requests.push({
       repeatCell: {
-        range: { sheetId: shiftSheetId, startRowIndex: 1, endRowIndex: 100, startColumnIndex: 0, endColumnIndex: 8 },
-        cell: { userEnteredFormat: { verticalAlignment: 'MIDDLE' } },
-        fields: 'userEnteredFormat.verticalAlignment'
+        range: { sheetId: shiftSheetId, startRowIndex: 1, endRowIndex: 100, startColumnIndex: 0, endColumnIndex: 2 },
+        cell: { userEnteredFormat: { horizontalAlignment: 'CENTER' } },
+        fields: 'userEnteredFormat.horizontalAlignment'
       }
     });
     requests.push({
-      updateDimensionProperties: {
-        range: { sheetId: shiftSheetId, dimension: 'ROWS', startIndex: 0, endIndex: 1 },
-        properties: { pixelSize: 38 }, fields: 'pixelSize'
+      repeatCell: {
+        range: { sheetId: shiftSheetId, startRowIndex: 1, endRowIndex: 100, startColumnIndex: 4, endColumnIndex: 8 },
+        cell: { userEnteredFormat: { horizontalAlignment: 'CENTER' } },
+        fields: 'userEnteredFormat.horizontalAlignment'
       }
     });
   }
 
   if (rankSheetId != null) {
-    updateGrid(rankSheetId, 1);
+    updateGrid(rankSheetId, 1, 0, { red: 0.36, green: 0.42, blue: 0.58 });
     header(rankSheetId, 0, 1, 3);
     body(rankSheetId, 1, 30, 3);
     width(rankSheetId, 0, 1, 210);
     width(rankSheetId, 1, 2, 150);
     width(rankSheetId, 2, 3, 390);
+    rowHeight(rankSheetId, 0, 1, 42);
+    rowHeight(rankSheetId, 1, 30, 36);
     requests.push({
       repeatCell: {
         range: { sheetId: rankSheetId, startRowIndex: 1, endRowIndex: 30, startColumnIndex: 1, endColumnIndex: 2 },
-        cell: { userEnteredFormat: { numberFormat: { type: 'NUMBER', pattern: '#,##0" บาท"' }, horizontalAlignment: 'RIGHT' } },
-        fields: 'userEnteredFormat(numberFormat,horizontalAlignment)'
+        cell: { userEnteredFormat: {
+          numberFormat: { type: 'NUMBER', pattern: '#,##0" บาท"' },
+          horizontalAlignment: 'RIGHT',
+          textFormat: { foregroundColor: colors.blueText, bold: true, fontSize: 10 }
+        } },
+        fields: 'userEnteredFormat(numberFormat,horizontalAlignment,textFormat)'
+      }
+    });
+    requests.push({
+      repeatCell: {
+        range: { sheetId: rankSheetId, startRowIndex: 1, endRowIndex: 30, startColumnIndex: 2, endColumnIndex: 3 },
+        cell: { userEnteredFormat: { wrapStrategy: 'WRAP', horizontalAlignment: 'LEFT' } },
+        fields: 'userEnteredFormat(wrapStrategy,horizontalAlignment)'
       }
     });
   }
 
   if (weekSheetId != null) {
-    updateGrid(weekSheetId, 2);
+    updateGrid(weekSheetId, 2, 2, { red: 0.12, green: 0.48, blue: 0.53 });
+
+    // Title band and two-level report header.
     requests.push({
       repeatCell: {
         range: { sheetId: weekSheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: 15 },
         cell: { userEnteredFormat: {
-          backgroundColor: navy,
-          textFormat: { foregroundColor: white, bold: true, fontSize: 15 },
+          backgroundColor: colors.navy,
+          textFormat: { foregroundColor: colors.white, bold: true, fontSize: 15 },
           horizontalAlignment: 'CENTER',
-          verticalAlignment: 'MIDDLE'
+          verticalAlignment: 'MIDDLE',
+          wrapStrategy: 'WRAP',
+          borders: { bottom: { style: 'SOLID_MEDIUM', color: colors.blue } }
         } },
-        fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)'
+        fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment,wrapStrategy,borders)'
       }
     });
     header(weekSheetId, 1, 2, 15);
     body(weekSheetId, 2, 20, 15);
+
+    // Subtle zebra rows improve scanning without changing any cell values.
+    for (let row = 3; row < 20; row += 2) {
+      requests.push({
+        repeatCell: {
+          range: { sheetId: weekSheetId, startRowIndex: row, endRowIndex: row + 1, startColumnIndex: 0, endColumnIndex: 15 },
+          cell: { userEnteredFormat: { backgroundColor: colors.canvas } },
+          fields: 'userEnteredFormat.backgroundColor'
+        }
+      });
+    }
+
+    // Visual grouping: daily hours, totals, payment state, and database-controlled rank.
     requests.push({
       repeatCell: {
-        range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 2, endColumnIndex: 10 },
-        cell: { userEnteredFormat: { numberFormat: { type: 'TIME', pattern: '[h]:mm' }, horizontalAlignment: 'CENTER' } },
-        fields: 'userEnteredFormat(numberFormat,horizontalAlignment)'
+        range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 2, endColumnIndex: 9 },
+        cell: { userEnteredFormat: {
+          backgroundColor: colors.paleTeal,
+          horizontalAlignment: 'CENTER',
+          numberFormat: { type: 'TIME', pattern: '[h]:mm' }
+        } },
+        fields: 'userEnteredFormat(backgroundColor,horizontalAlignment,numberFormat)'
       }
     });
     requests.push({
       repeatCell: {
         range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 9, endColumnIndex: 10 },
-        cell: { userEnteredFormat: { backgroundColor: paleBlue, textFormat: { foregroundColor: navyText, bold: true }, numberFormat: { type: 'TIME', pattern: '[h]:mm' } } },
-        fields: 'userEnteredFormat(backgroundColor,textFormat,numberFormat)'
+        cell: { userEnteredFormat: {
+          backgroundColor: colors.paleBlue,
+          textFormat: { foregroundColor: colors.navy, bold: true, fontSize: 10 },
+          horizontalAlignment: 'CENTER',
+          numberFormat: { type: 'TIME', pattern: '[h]:mm' }
+        } },
+        fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,numberFormat)'
       }
     });
     requests.push({
       repeatCell: {
         range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 10, endColumnIndex: 11 },
-        cell: { userEnteredFormat: { backgroundColor: paleBlue, textFormat: { foregroundColor: navyText, bold: true }, numberFormat: { type: 'NUMBER', pattern: '#,##0.00" บาท"' }, horizontalAlignment: 'RIGHT' } },
+        cell: { userEnteredFormat: {
+          backgroundColor: colors.paleBlue,
+          textFormat: { foregroundColor: colors.navy, bold: true, fontSize: 10 },
+          numberFormat: { type: 'NUMBER', pattern: '#,##0.00" บาท"' },
+          horizontalAlignment: 'RIGHT'
+        } },
         fields: 'userEnteredFormat(backgroundColor,textFormat,numberFormat,horizontalAlignment)'
+      }
+    });
+    requests.push({
+      repeatCell: {
+        range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 12, endColumnIndex: 13 },
+        cell: { userEnteredFormat: {
+          backgroundColor: colors.paleGold,
+          horizontalAlignment: 'CENTER',
+          verticalAlignment: 'MIDDLE'
+        } },
+        fields: 'userEnteredFormat(backgroundColor,horizontalAlignment,verticalAlignment)'
+      }
+    });
+    requests.push({
+      repeatCell: {
+        range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 13, endColumnIndex: 14 },
+        cell: { userEnteredFormat: { horizontalAlignment: 'LEFT', wrapStrategy: 'WRAP' } },
+        fields: 'userEnteredFormat(horizontalAlignment,wrapStrategy)'
+      }
+    });
+    requests.push({
+      repeatCell: {
+        range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 14, endColumnIndex: 15 },
+        cell: { userEnteredFormat: {
+          backgroundColor: colors.paleBlue,
+          horizontalAlignment: 'RIGHT',
+          numberFormat: { type: 'NUMBER', pattern: '#,##0" บาท"' }
+        } },
+        fields: 'userEnteredFormat(backgroundColor,horizontalAlignment,numberFormat)'
+      }
+    });
+    requests.push({
+      repeatCell: {
+        range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 0, endColumnIndex: 1 },
+        cell: { userEnteredFormat: { horizontalAlignment: 'CENTER', numberFormat: { type: 'NUMBER', pattern: '0' } } },
+        fields: 'userEnteredFormat(horizontalAlignment,numberFormat)'
+      }
+    });
+    requests.push({
+      repeatCell: {
+        range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 1, endColumnIndex: 2 },
+        cell: { userEnteredFormat: { horizontalAlignment: 'LEFT', textFormat: { foregroundColor: colors.navy, bold: true, fontSize: 10 } } },
+        fields: 'userEnteredFormat(horizontalAlignment,textFormat)'
       }
     });
     requests.push({
@@ -347,24 +458,81 @@ async function applyPayrollSheetDesign(token, spreadsheetId, shiftSheetId, rankS
         fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment)'
       }
     });
-    const widths = [55, 175, 96, 96, 96, 96, 96, 96, 96, 108, 135, 125, 110, 160, 125];
+
+    // Checkboxes are applied to the whole prepared roster area, while column M remains editable.
+    for (const column of [11, 12]) {
+      requests.push({
+        setDataValidation: {
+          range: { sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: column, endColumnIndex: column + 1 },
+          rule: { condition: { type: 'BOOLEAN' }, showCustomUi: true, strict: true }
+        }
+      });
+    }
+
+    // Status colors react to the stored boolean values; preserve any user-created rules.
+    if (!weekHasConditionalFormats) {
+      const boolRule = (column, value, backgroundColor, foregroundColor) => ({
+        addConditionalFormatRule: {
+          rule: {
+            ranges: [{ sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: column, endColumnIndex: column + 1 }],
+            booleanRule: {
+              condition: { type: 'BOOLEAN', values: [{ userEnteredValue: value }] },
+              format: { backgroundColor, textFormat: { foregroundColor, bold: true } }
+            }
+          },
+          index: 0
+        }
+      });
+      requests.push(
+        boolRule(11, 'TRUE', { red: 0.88, green: 0.96, blue: 0.90 }, { red: 0.10, green: 0.38, blue: 0.22 }),
+        boolRule(11, 'FALSE', { red: 1, green: 0.96, blue: 0.86 }, { red: 0.55, green: 0.34, blue: 0.06 }),
+        boolRule(12, 'TRUE', { red: 0.88, green: 0.94, blue: 1 }, { red: 0.12, green: 0.30, blue: 0.58 }),
+        boolRule(12, 'FALSE', { red: 0.94, green: 0.96, blue: 0.98 }, { red: 0.31, green: 0.37, blue: 0.43 }),
+        {
+          addConditionalFormatRule: {
+            rule: {
+              ranges: [{ sheetId: weekSheetId, startRowIndex: 2, endRowIndex: 20, startColumnIndex: 13, endColumnIndex: 14 }],
+              booleanRule: {
+                condition: { type: 'TEXT_CONTAINS', values: [{ userEnteredValue: 'ไม่พบยศตาม Role' }] },
+                format: {
+                  backgroundColor: { red: 1, green: 0.91, blue: 0.90 },
+                  textFormat: { foregroundColor: { red: 0.65, green: 0.12, blue: 0.12 }, bold: true }
+                }
+              }
+            },
+            index: 0
+          }
+        }
+      );
+    }
+
+    const widths = [56, 180, 92, 92, 92, 92, 92, 92, 92, 106, 132, 118, 106, 170, 126];
     widths.forEach((pixels, index) => width(weekSheetId, index, index + 1, pixels));
+    rowHeight(weekSheetId, 0, 1, 48);
+    rowHeight(weekSheetId, 1, 2, 62);
+    rowHeight(weekSheetId, 2, 20, 40);
+
     requests.push({
-      updateDimensionProperties: {
-        range: { sheetId: weekSheetId, dimension: 'ROWS', startIndex: 0, endIndex: 1 },
-        properties: { pixelSize: 42 }, fields: 'pixelSize'
+      updateBorders: {
+        range: { sheetId: weekSheetId, startRowIndex: 1, endRowIndex: 20, startColumnIndex: 0, endColumnIndex: 15 },
+        top: { style: 'SOLID_MEDIUM', color: colors.border },
+        bottom: { style: 'SOLID', color: colors.border },
+        left: { style: 'SOLID', color: colors.border },
+        right: { style: 'SOLID', color: colors.border },
+        innerHorizontal: { style: 'SOLID', color: colors.softBorder },
+        innerVertical: { style: 'SOLID', color: colors.softBorder }
       }
     });
     requests.push({
-      updateDimensionProperties: {
-        range: { sheetId: weekSheetId, dimension: 'ROWS', startIndex: 1, endIndex: 2 },
-        properties: { pixelSize: 52 }, fields: 'pixelSize'
+      updateBorders: {
+        range: { sheetId: weekSheetId, startRowIndex: 1, endRowIndex: 20, startColumnIndex: 9, endColumnIndex: 10 },
+        left: { style: 'SOLID_MEDIUM', color: colors.border }
       }
     });
     requests.push({
-      updateDimensionProperties: {
-        range: { sheetId: weekSheetId, dimension: 'ROWS', startIndex: 2, endIndex: 3 },
-        properties: { pixelSize: 38 }, fields: 'pixelSize'
+      updateBorders: {
+        range: { sheetId: weekSheetId, startRowIndex: 1, endRowIndex: 20, startColumnIndex: 13, endColumnIndex: 14 },
+        left: { style: 'SOLID_MEDIUM', color: colors.border }
       }
     });
   }
@@ -613,9 +781,28 @@ async function ensurePayrollTabs(token, spreadsheetId, weekStart, ownerEmail, ad
     });
   }
 
+  // Rewrite the report labels on every reconciliation so existing tabs adopt the enterprise Thai labels too.
+  const dayHeaders = Array.from({ length: 7 }, (_unused, index) => {
+    const date = addIsoDays(weekStart, index);
+    return thaiWeekdayLabel(date) + ' ' + thaiDateLabel(date);
+  });
+  const reportHeaders = [
+    'ลำดับ', 'รายชื่อแพทย์', ...dayHeaders,
+    'รวมเวลา', 'ค่าตอบแทนรวม', 'ครบ 21 ชม.', 'รับเงินแล้ว', 'ยศจากฐานข้อมูล', 'อัตราตามยศ (บาท/ชม.)'
+  ];
+  const reportTitle = 'สรุปเวลาเข้าเวรและค่าตอบแทนประจำสัปดาห์ • ' +
+    thaiDateLabel(weekStart) + ' – ' + thaiDateLabel(addIsoDays(weekStart, 6));
+  await updateSheetValues(token, spreadsheetId, sheetA1Range(weekTitle, 'A1'), [[reportTitle]], 'RAW');
+  await updateSheetValues(token, spreadsheetId, sheetA1Range(weekTitle, 'A2:O2'), [reportHeaders], 'RAW');
+
   const shiftSheet = sheets.find((sheet) => sheet.properties?.title === TAB)?.properties || null;
   await applyPayrollSheetDesign(
-    token, spreadsheetId, shiftSheet?.sheetId, rankSheet.sheetId, weekSheet.sheetId
+    token,
+    spreadsheetId,
+    shiftSheet?.sheetId,
+    rankSheet.sheetId,
+    weekSheet.sheetId,
+    Array.isArray(weekSheetEntry?.conditionalFormats) && weekSheetEntry.conditionalFormats.length > 0
   );
   return { weekTitle, rankSheetId: rankSheet.sheetId, weekSheetId: weekSheet.sheetId };
 }
@@ -762,6 +949,7 @@ async function syncAllWeeklyTabsForConnection(sql, connection) {
   for (const weekStart of Array.from(weekStarts).sort()) {
     await syncWeeklyWeek(sql, token, connection, profile, weekStart);
   }
+  return weekStarts.size;
 }
 
 async function safeGoogleEnsureCurrentWeek(sql, username) {
@@ -946,6 +1134,30 @@ async function safeGoogleQueueShift(sql, username, shiftLogId) {
 }
 
 function registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError, notifyEmailChange = async () => {} }) {
+  app.post('/api/google-sheets/design', authRequired, async (req, res) => {
+    try {
+      if (!needDb(res)) return;
+      const rows = await sql`
+        SELECT username, google_email, refresh_token_encrypted, spreadsheet_id, status
+        FROM public.google_sheets_connections
+        WHERE username = ${req.user.sub}
+        LIMIT 1
+      `;
+      const connection = rows[0];
+      if (!connection || connection.status !== 'connected' || !connection.refresh_token_encrypted || !connection.spreadsheet_id) {
+        return res.status(409).json({ error: 'กรุณาเชื่อมต่อ Google Sheets ก่อนจัดรูปแบบ' });
+      }
+      const taskStatus = await scheduleBackground(() => syncAllWeeklyTabsForConnection(sql, connection));
+      return res.json({
+        ok: true,
+        status: taskStatus,
+        message: taskStatus === 'scheduled'
+          ? 'เริ่มปรับรูปแบบชีตทั้งหมดในเบื้องหลังแล้ว'
+          : 'ปรับรูปแบบชีตทั้งหมดเรียบร้อยแล้ว'
+      });
+    } catch (err) { safeError(res, err); }
+  });
+
   app.get('/api/google-sheets/admin-sheets', authRequired, async (req, res) => {
     try {
       if (!needDb(res)) return;
