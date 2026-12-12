@@ -27,6 +27,7 @@ let doctors = [];
 let doctorsOffline = true;
 let currentDutyMembers = [];
 let currentDutyLoading = false;
+let availabilityActionBusy = false;
 let currentDutyRefreshInterval = null;
 let currentDutyElapsedInterval = null;
 let dashboardAutoRefreshInterval = null;
@@ -224,6 +225,38 @@ function formatCurrentDutyElapsed(checkInAt) {
     return `เข้าเวรแล้ว ${seconds} วินาที`;
 }
 
+function formatAvailabilityRemaining(expiresAt) {
+    const expiry = new Date(expiresAt).getTime();
+    if (!Number.isFinite(expiry)) return '';
+    const seconds = Math.max(0, Math.ceil((expiry - Date.now()) / 1000));
+    if (seconds <= 0) return 'หมดเวลาพักแล้ว';
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    return minutes > 0 ? `เหลือ ${minutes} นาที ${remainder} วินาที` : `เหลือ ${remainder} วินาที`;
+}
+
+function updateAvailabilityControls() {
+    const onDuty = Boolean(currentUser && getOpenCheckIn(currentUser));
+    ['btnAvailabilityW11', 'btnAvailabilityW12'].forEach((id) => {
+        const button = document.getElementById(id);
+        if (button) button.disabled = !onDuty || availabilityActionBusy;
+    });
+
+    const status = document.getElementById('availabilityStatus');
+    if (!status) return;
+    const record = currentDutyMembers.find((member) => member.username === currentUser);
+    if (record?.availabilityMode === 'ว.11') {
+        status.textContent = `ว.11 · ยังรับเคสได้ตามปกติ · ${formatAvailabilityRemaining(record.availabilityExpiresAt)}`;
+        status.dataset.mode = 'ว.11';
+    } else if (record?.availabilityMode === 'ว.12') {
+        status.textContent = `ว.12 · งดรับเคสชั่วคราว · ${formatAvailabilityRemaining(record.availabilityExpiresAt)}`;
+        status.dataset.mode = 'ว.12';
+    } else {
+        status.textContent = onDuty ? 'สถานะปกติ · พร้อมรับเคส' : 'เข้าเวรก่อนจึงจะตั้งสถานะเหม่อได้';
+        status.dataset.mode = 'normal';
+    }
+}
+
 function renderCurrentDuty() {
     const list = document.getElementById('currentDutyList');
     const count = document.getElementById('currentDutyCount');
@@ -250,6 +283,11 @@ function renderCurrentDuty() {
             const checkInTime = member.checkInTime || (member.checkInAt
                 ? new Date(member.checkInAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' })
                 : '--:--');
+            const isW11 = member.availabilityMode === 'ว.11';
+            const isW12 = member.availabilityMode === 'ว.12';
+            const availabilityMarkup = isW11 || isW12
+                ? `<span class="availability-duty-badge ${isW11 ? 'is-w11' : 'is-w12'}">${isW11 ? 'ว.11 · รับเคสได้' : 'ว.12 · งดรับเคส'}</span><span class="availability-duty-countdown" data-availability-expiry="${escapeHtml(member.availabilityExpiresAt || '')}">${formatAvailabilityRemaining(member.availabilityExpiresAt)}</span>`
+                : `<span class="availability-duty-badge is-normal">พร้อมรับเคส</span>`;
             return `
                 <article class="current-duty-card">
                     <div class="current-duty-person">
@@ -262,12 +300,14 @@ function renderCurrentDuty() {
                     <div class="current-duty-meta">
                         <span class="current-duty-start"><i class="bi bi-clock"></i> เข้าเวร ${escapeHtml(checkInTime)}</span>
                         <span class="current-duty-elapsed" data-duty-start="${escapeHtml(member.checkInAt || '')}">${formatCurrentDutyElapsed(member.checkInAt)}</span>
+                        <div class="current-duty-availability">${availabilityMarkup}</div>
                     </div>
                 </article>`;
         }).join('');
     }
 
     if (updated) updated.textContent = `อัปเดต ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}`;
+    updateAvailabilityControls();
 }
 
 async function loadCurrentDuty() {
@@ -304,7 +344,11 @@ function initCurrentDutyPanel() {
         document.querySelectorAll('#currentDutyList [data-duty-start]').forEach((node) => {
             node.textContent = formatCurrentDutyElapsed(node.dataset.dutyStart);
         });
-    }, 60000);
+        document.querySelectorAll('#currentDutyList [data-availability-expiry]').forEach((node) => {
+            node.textContent = formatAvailabilityRemaining(node.dataset.availabilityExpiry);
+        });
+        updateAvailabilityControls();
+    }, 1000);
     document.getElementById('btnCurrentDutyRefresh')?.addEventListener('click', loadCurrentDuty);
 }
 
@@ -729,6 +773,7 @@ function updateActionButtons() {
     btnOut.disabled = !Boolean(status);
     btnIn.classList.toggle('cta-glow', !btnIn.disabled);
     btnOut.classList.toggle('cta-glow', !btnOut.disabled);
+    updateAvailabilityControls();
 }
 
 function renderCentralFund() {
@@ -2198,6 +2243,8 @@ function handleTabSwitch(event) {
 function bindDashboardEvents() {
     document.getElementById('btnCheckIn')?.addEventListener('click', handleCheckIn);
     document.getElementById('btnCheckOut')?.addEventListener('click', handleCheckOut);
+    document.getElementById('btnAvailabilityW11')?.addEventListener('click', () => handleSetAvailability('ว.11'));
+    document.getElementById('btnAvailabilityW12')?.addEventListener('click', () => handleSetAvailability('ว.12'));
     document.getElementById('btnManual')?.addEventListener('click', () => window.open(manualUrl, '_blank'));
     document.getElementById('btnRules')?.addEventListener('click', () => window.open(rulesUrl, '_blank'));
     document.getElementById('btnFundDeposit')?.addEventListener('click', () => handleFundTransaction('deposit'));
