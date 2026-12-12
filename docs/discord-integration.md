@@ -18,7 +18,7 @@ All webhook URLs are server-side Vercel Environment Variables. Never commit webh
 | Stock | `DISCORD_WEBHOOK_STOCK` (legacy fallback: `DISCORD_WEBHOOK_FUND_STOCK`) |
 | Vehicle registry | `DISCORD_WEBHOOK_VEHICLE` |
 
-The doctor chat and doctor serial-number channels remain manual. This integration does not create or manage Discord channels.
+The doctor chat, doctor serial-number, and email channels remain manual. This integration does not create or manage Discord channels.
 
 ## ว.11 / ว.12 behavior
 
