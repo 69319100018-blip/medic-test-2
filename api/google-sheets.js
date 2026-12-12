@@ -1134,6 +1134,30 @@ async function safeGoogleQueueShift(sql, username, shiftLogId) {
 }
 
 function registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError, notifyEmailChange = async () => {} }) {
+  app.post('/api/google-sheets/design', authRequired, async (req, res) => {
+    try {
+      if (!needDb(res)) return;
+      const rows = await sql`
+        SELECT username, google_email, refresh_token_encrypted, spreadsheet_id, status
+        FROM public.google_sheets_connections
+        WHERE username = ${req.user.sub}
+        LIMIT 1
+      `;
+      const connection = rows[0];
+      if (!connection || connection.status !== 'connected' || !connection.refresh_token_encrypted || !connection.spreadsheet_id) {
+        return res.status(409).json({ error: 'กรุณาเชื่อมต่อ Google Sheets ก่อนจัดรูปแบบ' });
+      }
+      const taskStatus = await scheduleBackground(() => syncAllWeeklyTabsForConnection(sql, connection));
+      return res.json({
+        ok: true,
+        status: taskStatus,
+        message: taskStatus === 'scheduled'
+          ? 'เริ่มปรับรูปแบบชีตทั้งหมดในเบื้องหลังแล้ว'
+          : 'ปรับรูปแบบชีตทั้งหมดเรียบร้อยแล้ว'
+      });
+    } catch (err) { safeError(res, err); }
+  });
+
   app.get('/api/google-sheets/admin-sheets', authRequired, async (req, res) => {
     try {
       if (!needDb(res)) return;
