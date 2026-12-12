@@ -245,7 +245,7 @@ function stockManagerRequired(req, res, next) {
 }
 
 function isAttendanceManager(user) {
-  const role = String(user?.role || '').trim().toLowerCase().replace(/[\\s.]/g, '');
+  const role = String(user?.role || '').trim().toLowerCase().replace(/[ .]/g, '');
   const directorRoles = new Set(['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์']);
   return !!user?.isAdmin || directorRoles.has(role);
 }
