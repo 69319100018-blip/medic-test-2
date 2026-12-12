@@ -123,7 +123,6 @@ async function apiSetAvailability(mode) {
 async function apiGoogleSheetsStatus() { return api('/google-sheets/status'); }
 async function apiGoogleSheetsConnect() { return api('/google-sheets/connect', { method: 'POST', body: {} }); }
 async function apiGoogleSheetsDisconnect() { return api('/google-sheets/disconnect', { method: 'POST', body: {} }); }
-async function apiSyncGoogleEmailsToDiscord() { return api('/discord/sync-google-emails', { method: 'POST', body: {} }); }
 async function apiGoogleSheetsRetry() { return api('/google-sheets/retry', { method: 'POST', body: {} }); }
 async function apiLoadAdminSheets() { return api('/google-sheets/admin-sheets'); }
 

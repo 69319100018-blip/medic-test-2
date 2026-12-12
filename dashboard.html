@@ -80,7 +80,7 @@
                         <div class="calendar-events-list" id="calendarEventsList">
                             <div class="calendar-loading"><span class="calendar-spinner"></span> กำลังโหลดกิจกรรม...</div>
                         </div>
-                        <form class="calendar-event-form hidden" id="calendarEventForm">
+                        <form class="calendar-event-form hidden" id="calendarEventForm" lang="th-TH">
                             <div class="calendar-form-heading">
                                 <h4 id="calendarFormTitle">เพิ่มกิจกรรมใหม่</h4>
                                 <span id="calendarFormDate"></span>
@@ -95,10 +95,10 @@
                             </label>
                             <div class="calendar-time-fields">
                                 <label class="calendar-field">เวลาเริ่ม
-                                    <input id="calendarEventStart" type="time">
+                                    <input id="calendarEventStart" type="time" lang="th-TH" step="60">
                                 </label>
                                 <label class="calendar-field">เวลาสิ้นสุด
-                                    <input id="calendarEventEnd" type="time">
+                                    <input id="calendarEventEnd" type="time" lang="th-TH" step="60">
                                 </label>
                             </div>
                             <label class="calendar-field">สถานที่
@@ -107,7 +107,7 @@
                             <label class="calendar-field">รายละเอียด
                                 <textarea id="calendarEventDescription" rows="3" maxlength="3000" placeholder="รายละเอียด สิ่งที่ต้องเตรียม หรือผู้รับผิดชอบ"></textarea>
                             </label>
-                            <p class="calendar-form-hint"><i class="bi bi-info-circle"></i> ไม่ระบุเวลาเริ่ม จะถือเป็นกิจกรรมตลอดวัน</p>
+                            <p class="calendar-form-hint"><i class="bi bi-info-circle"></i> วันที่และเวลายึดตามประเทศไทย (UTC+7) และใช้เวลา 24 ชั่วโมง · ไม่ระบุเวลาเริ่มจะถือเป็นกิจกรรมตลอดวัน</p>
                             <div class="calendar-form-actions">
                                 <button type="button" id="btnCalendarCancel" class="calendar-cancel-btn">ยกเลิก</button>
                                 <button type="submit" id="btnCalendarSave" class="calendar-save-btn"><i class="bi bi-plus-lg"></i> เพิ่มกิจกรรม</button>
@@ -291,7 +291,6 @@
                         <a class="google-sheets-open hidden" id="lnkGoogleSheetsOpen" href="#" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> เปิด Google Sheet</a>
                         <button type="button" class="btn btn-secondary hidden" id="btnGoogleSheetsRetry"><i class="bi bi-arrow-repeat"></i> ซิงก์รายการที่ค้าง</button>
                         <button type="button" class="btn btn-danger hidden" id="btnGoogleSheetsDisconnect"><i class="bi bi-link-45deg"></i> ยกเลิกการเชื่อมต่อ</button>
-                        <button type="button" class="btn btn-secondary hidden" id="btnGoogleSheetsEmailSync"><i class="bi bi-discord"></i> ส่งรายชื่ออีเมลไป Discord</button>
                     </div>
                     <p class="google-sheets-footnote" id="googleSheetsFootnote">ไฟล์จะถูกสร้างใน Google Drive ของบัญชีที่คุณเชื่อมต่อเท่านั้น · <a href="privacy-policy.html" target="_blank" rel="noopener noreferrer">นโยบายความเป็นส่วนตัว</a> · <a href="terms-of-service.html" target="_blank" rel="noopener noreferrer">ข้อกำหนดการใช้งาน</a></p>
                 </section>
@@ -759,8 +758,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-    <script src="js/api-client.js?v=20261212-discord-workflows"></script>
-    <script src="js/app.js?v=20261212-discord-workflows"></script>
+    <script src="js/api-client.js?v=20261212-thai-calendar"></script>
+    <script src="js/app.js?v=20261212-thai-calendar"></script>
     <script src="js/award-nav-a11y.js?v=20261203-award"></script>
     <script src="js/neon-bridge.js?v=20261212-discord-workflows"></script>
 </body>
