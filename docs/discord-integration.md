@@ -19,7 +19,7 @@ All webhook URLs are server-side Vercel Environment Variables. Never commit webh
 | Stock | `DISCORD_WEBHOOK_STOCK` (legacy fallback: `DISCORD_WEBHOOK_FUND_STOCK`) |
 | Vehicle registry | `DISCORD_WEBHOOK_VEHICLE` |
 
-The doctor chat, doctor serial-number, and doctor-activity channels remain manual. This integration does not create or manage Discord channels.
+The doctor chat and doctor serial-number channels remain manual. This integration does not create or manage Discord channels.
 
 ## ว.11 / ว.12 behavior
 
@@ -35,4 +35,4 @@ Apply `migrations/005-doctor-availability.sql` before deploying the API version 
 
 ## Vercel variables
 
-Add the four new `DISCORD_WEBHOOK_*` variables as **Sensitive** server-side variables. Configure production only after rotating the exposed webhook URLs and updating their replacements in Vercel. Preview variables can be set separately for isolated testing.
+Add the three active `DISCORD_WEBHOOK_*` variables (`IDLE`, `LEAVE`, and `EMAIL`) as **Sensitive** server-side variables. Configure production only after rotating the exposed webhook URLs and updating their replacements in Vercel. Preview variables can be set separately for isolated testing.
