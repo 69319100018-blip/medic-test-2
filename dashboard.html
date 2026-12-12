@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/enterprise.css?v=20261203-unslop-ui-ux">
     <link rel="stylesheet" href="css/unslop-polish.css?v=20261203-award">
+    <link rel="stylesheet" href="css/availability.css?v=20261212">
 </head>
 <body class="dashboard-body">
     <a class="skip-link" href="#workspaceMain">ข้ามไปยังเนื้อหาหลัก</a>
@@ -225,6 +226,26 @@
                         <i class="bi bi-door-open"></i> ออกเวร
                     </button>
                 </div>
+                <section class="availability-control-panel" aria-labelledby="availabilityControlTitle">
+                    <div class="availability-control-heading">
+                        <div>
+                            <p class="availability-eyebrow">DOCTOR AVAILABILITY</p>
+                            <h3 id="availabilityControlTitle">แจ้งสถานะพักเหม่อ</h3>
+                        </div>
+                        <span class="availability-current-state" id="availabilityStatus" data-mode="normal" aria-live="polite">เข้าเวรก่อนจึงจะตั้งสถานะเหม่อได้</span>
+                    </div>
+                    <div class="availability-action-grid">
+                        <button type="button" id="btnAvailabilityW11" class="availability-action-btn is-w11" disabled>
+                            <span class="availability-action-code">ว.11</span>
+                            <span class="availability-action-copy"><strong>เหม่อ 15 นาที</strong><small>ยังรับเคสได้ตามปกติ</small></span>
+                        </button>
+                        <button type="button" id="btnAvailabilityW12" class="availability-action-btn is-w12" disabled>
+                            <span class="availability-action-code">ว.12</span>
+                            <span class="availability-action-copy"><strong>เหม่อ 15 นาที</strong><small>งดรับเคสชั่วคราว</small></span>
+                        </button>
+                    </div>
+                    <p class="availability-footnote"><i class="bi bi-info-circle"></i> สถานะจะหมดอายุอัตโนมัติเมื่อครบ 15 นาที และทุกคนจะเห็นการเปลี่ยนแปลง</p>
+                </section>
                 <div class="quick-links">
                     <button id="btnManual" class="btn btn-tertiary">
                         <i class="bi bi-pencil-square"></i> กรอกเวลา
