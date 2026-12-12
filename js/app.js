@@ -585,8 +585,8 @@ function isAdmin(username) {
 function canManageAttendance(username) {
     const profile = userProfiles[username];
     if (profile?.isAdmin === true) return true;
-    const role = String(profile?.role || '').trim().toLowerCase();
-    return (role.includes('ผู้อำนวยการ') || role.startsWith('ผอ.')) && !role.includes('รอง');
+    const role = String(profile?.role || '').trim().toLowerCase().replace(/[\\s.]/g, '');
+    return ['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์'].includes(role);
 }
 
 function canManageStock(username) {
