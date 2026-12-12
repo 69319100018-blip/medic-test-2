@@ -105,17 +105,21 @@ async function apiLoadShifts(username) {
   return api(`/shifts${q}`);
 }
 
-async function apiManualShiftCheckIn(payload) {
-  return api('/shift-checkin', { method: 'POST', body: payload });
+async function apiCheckIn() {
+  return api('/shift-checkin', { method: 'POST', body: {} });
 }
 
-async function apiManualShiftCheckOut(payload) {
-  return api('/shift-checkout', { method: 'POST', body: payload });
+async function apiCheckOut(username, isForced = false) {
+  return api('/shift-checkout', {
+    method: 'POST',
+    body: { isForced, username: isForced ? username : undefined }
+  });
 }
 
 async function apiSetAvailability(mode) {
   return api('/availability', { method: 'POST', body: { mode } });
 }
+
 
 async function apiLoadFund() {
   return api('/fund');
