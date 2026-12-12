@@ -595,12 +595,43 @@ async function retryPersonalGoogleSheets() {
   } finally { googleSheetsBusy = false; }
 }
 
+async function syncGoogleEmailDirectoryToDiscord() {
+  if (googleSheetsBusy || !isAdmin(currentUser)) return;
+  const confirmed = window.Swal
+    ? (await Swal.fire({
+        title: 'ส่งรายชื่ออีเมลไป Discord?',
+        text: 'ระบบจะส่งเฉพาะอีเมล Google ที่เชื่อมต่ออยู่ พร้อมชื่อและบัญชี Medic ของแต่ละคน',
+        icon: 'info',
+        showCancelButton: true,
+        confirmButtonText: 'ส่งรายชื่อ',
+        cancelButtonText: 'ยกเลิก'
+      })).isConfirmed
+    : window.confirm('ส่งรายชื่ออีเมล Google ที่เชื่อมต่ออยู่ไปยัง Discord หรือไม่?');
+  if (!confirmed) return;
+
+  googleSheetsBusy = true;
+  const button = document.getElementById('btnGoogleSheetsEmailSync');
+  if (button) button.disabled = true;
+  try {
+    const result = await apiSyncGoogleEmailsToDiscord();
+    showAlert('ส่งรายชื่ออีเมลแล้ว', `ส่งข้อมูลจากฐานข้อมูล ${Number(result.count || 0)} บัญชีไปยังห้องใส่อีเมล`, 'success');
+  } catch (err) {
+    showAlert('ส่งรายชื่ออีเมลไม่สำเร็จ', err.message || 'กรุณาลองใหม่อีกครั้ง', 'error');
+  } finally {
+    googleSheetsBusy = false;
+    if (button) button.disabled = false;
+  }
+}
+
 function initGoogleSheetsPanel() {
   if (!document.getElementById('googleSheetsPanel') || googleSheetsUiReady) return;
   googleSheetsUiReady = true;
   document.getElementById('btnGoogleSheetsConnect')?.addEventListener('click', connectPersonalGoogleSheets);
   document.getElementById('btnGoogleSheetsDisconnect')?.addEventListener('click', disconnectPersonalGoogleSheets);
   document.getElementById('btnGoogleSheetsRetry')?.addEventListener('click', retryPersonalGoogleSheets);
+  const emailSyncButton = document.getElementById('btnGoogleSheetsEmailSync');
+  emailSyncButton?.classList.toggle('hidden', !isAdmin(currentUser));
+  emailSyncButton?.addEventListener('click', syncGoogleEmailDirectoryToDiscord);
   const url = new URL(window.location.href);
   const result = url.searchParams.get('googleSheets');
   if (result) {
