@@ -160,3 +160,13 @@
   .availability-action-grid { grid-template-columns: 1fr; }
   .availability-action-btn { min-height: 64px; }
 }
+
+.availability-cancel-btn {
+  justify-self: end; min-height: 38px; padding: 8px 13px;
+  border: 1px solid rgba(100, 116, 139, .28); border-radius: 9px;
+  color: var(--text, #18324b); background: rgba(148, 163, 184, .10);
+  font-size: .78rem; font-weight: 700; cursor: pointer;
+}
+.availability-cancel-btn:hover:not(:disabled) { background: rgba(148, 163, 184, .18); }
+.availability-cancel-btn:focus-visible { outline: 3px solid rgba(37, 99, 235, .28); outline-offset: 2px; }
+.availability-cancel-btn:disabled { opacity: .5; cursor: not-allowed; }
