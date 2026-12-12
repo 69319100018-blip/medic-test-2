@@ -498,7 +498,6 @@ function renderGoogleSheetsStatus(data) {
   const connect = document.getElementById('btnGoogleSheetsConnect');
   const open = document.getElementById('lnkGoogleSheetsOpen');
   const retry = document.getElementById('btnGoogleSheetsRetry');
-  const design = document.getElementById('btnGoogleSheetsDesign');
   const disconnect = document.getElementById('btnGoogleSheetsDisconnect');
   const footnote = document.getElementById('googleSheetsFootnote');
   if (!badge || !status || !connect) return;
@@ -533,7 +532,6 @@ function renderGoogleSheetsStatus(data) {
     open.classList.toggle('hidden', !connected || !safe);
   }
   retry?.classList.toggle('hidden', !connected);
-  design?.classList.toggle('hidden', !connected);
   disconnect?.classList.toggle('hidden', !connected);
 }
 
@@ -558,44 +556,6 @@ async function connectPersonalGoogleSheets() {
     showAlert('เชื่อมต่อ Google ไม่สำเร็จ', err.message || 'กรุณาลองใหม่อีกครั้ง', 'error');
     if (button) button.disabled = false;
   } finally { googleSheetsBusy = false; }
-}
-
-async function formatPersonalGoogleSheets() {
-  if (googleSheetsBusy) return;
-  const confirmed = window.Swal
-    ? (await Swal.fire({
-        title: 'จัดรูปแบบ Google Sheets?',
-        text: 'ระบบจะปรับหน้าตาทุกแท็บรายสัปดาห์ รวมถึงบันทึกเวรและตารางยศ โดยคงข้อมูลและสูตรคำนวณเดิมไว้',
-        icon: 'info',
-        showCancelButton: true,
-        confirmButtonText: 'จัดรูปแบบชีต',
-        cancelButtonText: 'ยกเลิก'
-      })).isConfirmed
-    : window.confirm('จัดรูปแบบชีต Google ของคุณใหม่ โดยคงข้อมูลเดิมไว้หรือไม่?');
-  if (!confirmed) return;
-
-  googleSheetsBusy = true;
-  const button = document.getElementById('btnGoogleSheetsDesign');
-  if (button) {
-    button.disabled = true;
-    button.innerHTML = '<i class="bi bi-arrow-repeat"></i> กำลังจัดรูปแบบ...';
-  }
-  try {
-    const result = await apiGoogleSheetsDesign();
-    showAlert(
-      'เริ่มจัดรูปแบบชีตแล้ว',
-      result.message || 'ระบบกำลังปรับรูปแบบรายงานของคุณ',
-      'success'
-    );
-  } catch (err) {
-    showAlert('จัดรูปแบบชีตไม่สำเร็จ', err.message || 'กรุณาลองใหม่อีกครั้ง', 'error');
-  } finally {
-    googleSheetsBusy = false;
-    if (button) {
-      button.disabled = false;
-      button.innerHTML = '<i class="bi bi-palette2"></i> จัดรูปแบบชีตองค์กร';
-    }
-  }
 }
 
 async function disconnectPersonalGoogleSheets() {
@@ -669,7 +629,6 @@ function initGoogleSheetsPanel() {
   document.getElementById('btnGoogleSheetsConnect')?.addEventListener('click', connectPersonalGoogleSheets);
   document.getElementById('btnGoogleSheetsDisconnect')?.addEventListener('click', disconnectPersonalGoogleSheets);
   document.getElementById('btnGoogleSheetsRetry')?.addEventListener('click', retryPersonalGoogleSheets);
-  document.getElementById('btnGoogleSheetsDesign')?.addEventListener('click', formatPersonalGoogleSheets);
   const emailSyncButton = document.getElementById('btnGoogleSheetsEmailSync');
   emailSyncButton?.classList.toggle('hidden', !isAdmin(currentUser));
   emailSyncButton?.addEventListener('click', syncGoogleEmailDirectoryToDiscord);
