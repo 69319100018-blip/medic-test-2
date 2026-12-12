@@ -105,26 +105,17 @@ async function apiLoadShifts(username) {
   return api(`/shifts${q}`);
 }
 
-async function apiCheckIn() {
-  return api('/shift-checkin', { method: 'POST', body: {} });
+async function apiManualShiftCheckIn(payload) {
+  return api('/shift-checkin', { method: 'POST', body: payload });
 }
 
-async function apiCheckOut(username, isForced = false) {
-  return api('/shift-checkout', {
-    method: 'POST',
-    body: { isForced, username: isForced ? username : undefined }
-  });
+async function apiManualShiftCheckOut(payload) {
+  return api('/shift-checkout', { method: 'POST', body: payload });
 }
 
 async function apiSetAvailability(mode) {
   return api('/availability', { method: 'POST', body: { mode } });
 }
-
-async function apiGoogleSheetsStatus() { return api('/google-sheets/status'); }
-async function apiGoogleSheetsConnect() { return api('/google-sheets/connect', { method: 'POST', body: {} }); }
-async function apiGoogleSheetsDisconnect() { return api('/google-sheets/disconnect', { method: 'POST', body: {} }); }
-async function apiGoogleSheetsRetry() { return api('/google-sheets/retry', { method: 'POST', body: {} }); }
-async function apiLoadAdminSheets() { return api('/google-sheets/admin-sheets'); }
 
 async function apiLoadFund() {
   return api('/fund');

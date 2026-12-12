@@ -737,7 +737,7 @@ body.dashboard-body {
     "identity status"
     "actions tools"
     "duty duty"
-    "sheets sheets";
+    "manual manual";
   gap: 18px 22px;
   align-items: center;
   padding: clamp(22px, 2.7vw, 34px);
@@ -1715,7 +1715,7 @@ body.dashboard-body {
 
   .page-dashboard .panel-profile {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "identity" "status" "actions" "tools" "duty" "sheets";
+    grid-template-areas: "identity" "status" "actions" "tools" "duty" "manual";
     gap: 14px;
   }
 
@@ -2600,7 +2600,7 @@ body {
       "identity status"
       "actions tools"
       "duty duty"
-      "sheets sheets";
+      "manual manual";
     align-items: center;
   }
 
@@ -4926,61 +4926,6 @@ body.dashboard-body.theme-dark::after {
 }
 
 
-/* Personal Google Sheets — private spreadsheet connection */
-.page-dashboard .google-sheets-panel {
-  grid-area: sheets;
-  min-width: 0;
-  padding: 17px 18px 14px;
-  border: 1px solid #d5e4ef;
-  border-radius: 13px;
-  background: #f8fbfe;
-}
-.page-dashboard .google-sheets-header,
-.page-dashboard .google-sheets-heading { display: flex; align-items: center; }
-.page-dashboard .google-sheets-header { justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.page-dashboard .google-sheets-heading { gap: 11px; }
-.page-dashboard .google-sheets-icon {
-  display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px;
-  border: 1px solid #c6ddeb; border-radius: 10px; background: #eaf5fc; color: #286b9f; font-size: 1.1rem;
-}
-.page-dashboard .google-sheets-heading h3 { margin: 0; color: #1b3550; font-size: .94rem; font-weight: 800; }
-.page-dashboard .google-sheets-heading p { margin: 3px 0 0; color: #5b7186; font-size: .72rem; }
-.page-dashboard .google-sheets-badge {
-  display: inline-flex; align-items: center; min-height: 28px; padding: 5px 10px;
-  border: 1px solid #d5e3ef; border-radius: 999px; background: #edf5fb; color: #345873; font-size: .69rem; font-weight: 800;
-}
-.page-dashboard .google-sheets-badge.connected { border-color: #cfe6d9; background: #eff9f3; color: #246748; }
-.page-dashboard .google-sheets-badge.warning { border-color: #ead9b7; background: #fff7e7; color: #825719; }
-.page-dashboard .google-sheets-status {
-  margin-top: 13px; padding: 10px 12px; border: 1px solid #dbe7f0; border-radius: 9px;
-  background: #fff; color: #38566f; font-size: .75rem; line-height: 1.55;
-}
-.page-dashboard .google-sheets-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.page-dashboard .google-sheets-open {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 8px 12px;
-  border: 1px solid #c6ddeb; border-radius: 8px; background: #eaf5fc; color: #205e88; font-size: .74rem; font-weight: 800; text-decoration: none;
-}
-.page-dashboard .google-sheets-open:hover { border-color: #8bb7d5; background: #dff0fa; color: #174d73; }
-.page-dashboard .google-sheets-footnote { margin: 10px 0 0; color: #71869a; font-size: .66rem; line-height: 1.5; }
-.theme-dark .page-dashboard .google-sheets-panel { border-color: #304b64; background: #14283d; }
-.theme-dark .page-dashboard .google-sheets-heading h3 { color: #f1f6fb; }
-.theme-dark .page-dashboard .google-sheets-heading p,
-.theme-dark .page-dashboard .google-sheets-footnote { color: #c2d0de; }
-.theme-dark .page-dashboard .google-sheets-icon { border-color: #3b6685; background: #203d56; color: #a9d9f1; }
-.theme-dark .page-dashboard .google-sheets-badge { border-color: #3b5873; background: #20364d; color: #e1edf6; }
-.theme-dark .page-dashboard .google-sheets-badge.connected { border-color: #286b4e; background: #173d32; color: #a7e2c2; }
-.theme-dark .page-dashboard .google-sheets-badge.warning { border-color: #80632f; background: #44351d; color: #f7d998; }
-.theme-dark .page-dashboard .google-sheets-status { border-color: #36536e; background: #1b3047; color: #e1edf6; }
-.theme-dark .page-dashboard .google-sheets-open { border-color: #3b6685; background: #203d56; color: #c6e7f8; }
-.theme-dark .page-dashboard .google-sheets-open:hover { border-color: #6092b6; background: #294c69; color: #fff; }
-@media (max-width: 600px) {
-  .page-dashboard .google-sheets-panel { padding: 13px; }
-  .page-dashboard .google-sheets-header { align-items: flex-start; }
-  .page-dashboard .google-sheets-actions { align-items: stretch; }
-  .page-dashboard .google-sheets-actions > * { flex: 1 1 auto; }
-}
-
-
 /* Payroll grade assignment — member management */
 .page-dashboard .payroll-members-loading {
   padding: 16px;
@@ -5151,44 +5096,96 @@ body.dashboard-body.theme-dark::after {
 }
 
 
-/* Admin-only links to each member's privately owned Google attendance sheet. */
-.page-dashboard .payroll-member-actions {
+
+
+/* Manager-only manual attendance form */
+.page-dashboard .manual-attendance-panel {
+  grid-area: manual;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--app-surface);
+}
+.page-dashboard .manual-attendance-header {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 9px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
-.page-dashboard .payroll-sheet-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 7px 12px;
-  border: 1px solid #3978a5;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #214f70, #1a3a56);
-  color: #eef8ff !important;
-  font-size: .78rem;
+.page-dashboard .manual-attendance-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border: 1px solid #c6ddeb;
+  border-radius: 11px;
+  background: #eaf5fc;
+  color: #286b9f;
+  font-size: 1.15rem;
+}
+.page-dashboard .manual-attendance-header h3 {
+  margin: 0;
+  color: var(--app-text);
+  font-size: .95rem;
   font-weight: 800;
-  line-height: 1;
-  text-decoration: none;
-  box-shadow: 0 3px 10px rgba(8, 28, 46, .15);
-  transition: transform .16s ease, background .16s ease, border-color .16s ease;
 }
-.page-dashboard .payroll-sheet-link:hover {
-  transform: translateY(-1px);
-  border-color: #75b6df;
-  background: linear-gradient(135deg, #2b668f, #224f73);
-  color: #fff !important;
-}
-.page-dashboard .payroll-sheet-external { font-size: .68rem; opacity: .8; }
-.page-dashboard .payroll-sheet-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.page-dashboard .manual-attendance-header p {
+  margin: 4px 0 0;
   color: var(--app-text-muted);
   font-size: .73rem;
-  font-weight: 700;
 }
-.page-dashboard .payroll-sheet-status.is-pending { color: #f2c778; }
+.page-dashboard .manual-attendance-form { display: grid; gap: 13px; }
+.page-dashboard .manual-attendance-field { display: grid; gap: 6px; min-width: 0; }
+.page-dashboard .manual-attendance-field > span {
+  color: var(--app-text);
+  font-size: .76rem;
+  font-weight: 750;
+}
+.page-dashboard .manual-attendance-field b { color: #ef6b73; }
+.page-dashboard .manual-attendance-field input,
+.page-dashboard .manual-attendance-field select {
+  width: 100%;
+  min-width: 0;
+}
+.page-dashboard .manual-attendance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, .85fr);
+  gap: 10px;
+}
+.page-dashboard .manual-attendance-hint {
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: .7rem;
+  line-height: 1.55;
+}
+.page-dashboard .manual-attendance-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.page-dashboard #manualAttendanceFeedback {
+  color: var(--app-text-muted);
+  font-size: .72rem;
+}
+.page-dashboard .shift-recording-note {
+  grid-area: actions;
+  margin: 0;
+  color: var(--app-text-muted);
+  font-size: .74rem;
+  line-height: 1.5;
+}
+.theme-dark .page-dashboard .manual-attendance-icon {
+  border-color: #3b6685;
+  background: #203d56;
+  color: #a9d9f1;
+}
+@media (max-width: 700px) {
+  .page-dashboard .manual-attendance-panel { padding: 14px; }
+  .page-dashboard .manual-attendance-row { grid-template-columns: minmax(0, 1fr); }
+  .page-dashboard .manual-attendance-actions { align-items: stretch; }
+  .page-dashboard .manual-attendance-actions button { width: 100%; }
+}

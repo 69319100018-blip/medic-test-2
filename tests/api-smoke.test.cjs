@@ -310,125 +310,45 @@ test('persistent login throttling does not let an attacker lock a username from 
 });
 
 
-test('Google Sheets endpoints require an authenticated Medic session and a cron secret', async () => {
-  const responses = await Promise.all([
-    fetch(`${apiUrl}/api/google-sheets/status`),
-    fetch(`${apiUrl}/api/google-sheets/connect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-    fetch(`${apiUrl}/api/google-sheets/disconnect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-    fetch(`${apiUrl}/api/google-sheets/retry`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-    fetch(`${apiUrl}/api/cron/google-sheets-sync`)
-  ]);
-  for (const response of responses) assert.equal(response.status, 401);
-});
-
-test('Google Sheets integration isolates users and encrypts refresh tokens', () => {
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'api', 'google-sheets.js'), 'utf8');
-  assert.match(source, /https:\/\/www\.googleapis\.com\/auth\/drive\.file/);
-  assert.match(source, /createCipheriv\('aes-256-gcm'/);
-  assert.match(source, /code_challenge_method: 'S256'/);
-  assert.match(source, /const sha = \(value\) => crypto\.createHash\('sha256'\)/);
-  assert.doesNotMatch(source, /\bhash\s*\(/);
-  assert.match(source, /access_type: 'offline'/);
-  assert.match(source, /WHERE username = \$\{req\.user\.sub\}/);
-  assert.match(source, /ON CONFLICT \(shift_log_id\)/);
-  assert.match(source, /google_sub/);
-  const statusStart = source.indexOf("app.get('/api/google-sheets/status'");
-  const statusEnd = source.indexOf("app.post('/api/google-sheets/connect'", statusStart);
-  assert.doesNotMatch(source.slice(statusStart, statusEnd), /refresh_token_encrypted/);
-});
-
-test('shift check-in and check-out enqueue only the signed-in user\'s own log for Sheets sync', () => {
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'api', 'index.js'), 'utf8');
-  assert.match(source, /safeGoogleQueueShift\(sql, username, inserted\[0\]\.id\)/);
-  assert.match(source, /safeGoogleQueueShift\(sql, username, result\.shift_log_id\)/);
-  assert.match(source, /RETURNING shift\.id AS shift_log_id/);
-});
-
-
-test('personal Google Sheets endpoints require an authenticated user and a protected cron token', async () => {
-  const responses = await Promise.all([
-    fetch(`${apiUrl}/api/google-sheets/status`),
-    fetch(`${apiUrl}/api/google-sheets/connect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-    fetch(`${apiUrl}/api/google-sheets/disconnect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-    fetch(`${apiUrl}/api/google-sheets/retry`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-    fetch(`${apiUrl}/api/cron/google-sheets-sync`)
-  ]);
-  for (const response of responses) assert.equal(response.status, 401);
-});
-
-test('admin Google Sheets directory is not public', async () => {
-  const response = await fetch(`${apiUrl}/api/google-sheets/admin-sheets`);
-  assert.equal(response.status, 401);
-});
-
-test('personal Google Sheets integration uses least-privilege OAuth and encrypted per-user tokens', () => {
+test('personal Google Sheets integration is removed and manual attendance is restricted to directors/admins', async () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const source = fs.readFileSync(path.join(__dirname, '..', 'api', 'google-sheets.js'), 'utf8');
   const api = fs.readFileSync(path.join(__dirname, '..', 'api', 'index.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
   const client = fs.readFileSync(path.join(__dirname, '..', 'js', 'api-client.js'), 'utf8');
-  const appClient = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
-  assert.match(source, /https:\/\/www\.googleapis\.com\/auth\/drive\.file/);
-  assert.match(source, /createCipheriv\('aes-256-gcm'/);
-  assert.match(source, /code_challenge_method: 'S256'/);
-  assert.match(source, /access_type: 'offline'/);
-  assert.match(source, /WHERE username = \$\{req\.user\.sub\}/);
-  assert.match(source, /ON CONFLICT \(shift_log_id\)/);
-  assert.match(source, /app\.get\('\/api\/cron\/google-sheets-sync'/);
-  assert.match(source, /rerun_requested/);
-  assert.match(source, /import\('@vercel\/functions'\)/);
-  const deploymentConfig = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
-  assert.equal(deploymentConfig.crons[0].schedule, '0 17 * * *');
-  const statusStart = source.indexOf("app.get('/api/google-sheets/status'");
-  const connectStart = source.indexOf("app.post('/api/google-sheets/connect'", statusStart);
-  assert.doesNotMatch(source.slice(statusStart, connectStart), /refresh_token_encrypted/);
-  assert.match(api, /safeGoogleQueueShift\(sql, username, inserted\[0\]\.id\)/);
-  assert.match(api, /safeGoogleQueueShift\(sql, username, result\.shift_log_id\)/);
-  assert.match(source, /DATE_TRUNC\('week', NOW\(\) AT TIME ZONE 'Asia\/Bangkok'\)/);
-  assert.match(source, /registeredDate/);
-  assert.match(source, /date < profile\.registeredDate/);
-  assert.match(source, /totalSeconds/);
-  assert.match(source, /totalHours/);
-  assert.match(source, /totalMoney/);
-  assert.match(source, /profile\.payroll\?\.matched/);
-  assert.doesNotMatch(source, /J3\*24\*O3|J3\*24>=21/);
-  assert.match(source, /startColumnIndex: 11, endColumnIndex: 12/);
-  assert.match(source, /startColumnIndex: 12, endColumnIndex: 13/);
-  assert.match(source, /startColumnIndex: 1, endColumnIndex: 12/);
-  assert.match(source, /startColumnIndex: 13, endColumnIndex: 15/);
-  assert.match(source, /syncCurrentWeekForConnection/);
-  assert.match(source, /addProtectedRange/);
-  assert.match(source, /WEEKLY_DATA_PROTECTION_DESCRIPTION/);
-  assert.match(source, /WEEKLY_RANK_PROTECTION_DESCRIPTION/);
-  assert.match(source, /WEEKLY_DATA_PROTECTION_DESCRIPTION/);
-  assert.match(source, /editors: \{ users: protectedEditors/);
-  assert.match(source, /connection\.google_email/);
-  assert.match(source, /ensureDriveEditor/);
-  assert.match(source, /app\.get\('\/api\/google-sheets\/admin-sheets'/);
-  assert.match(source, /req\.user\?\.isAdmin/);
-  assert.match(client, /apiLoadAdminSheets/);
-  assert.match(appClient, /payroll-sheet-link/);
-  assert.match(source, /syncAllWeeklyTabsForConnection\(sql, rows\[0\]\)/);
-  assert.match(source, /RANK_PROTECTION_DESCRIPTION/);
-  assert.match(source, /getPayrollInfoForRole\(profile\.role\)/);
-  assert.match(source, /profile\.payroll\?\.grade/);
-  assert.match(api, /getPayrollInfoForRole\(u\.role\)/);
-  assert.match(api, /safeGoogleRefreshUserSheets\(sql, uname\)/);
-  assert.doesNotMatch(api, /pay_grade AS "payGrade"|hasPayGrade|pay_grade = CASE/);
-  const payroll = require('../api/pay-grade');
-  assert.deepEqual(payroll.getPayrollInfoForRole('รองผู้อำนวยการแพทย์'), {
-    sourceRole: 'รองผู้อำนวยการแพทย์', grade: 'รองผู้อำนวยการ', rate: 40500, matched: true
-  });
-  assert.deepEqual(payroll.getPayrollInfoForRole('นักเรียนแพทย์'), {
-    sourceRole: 'นักเรียนแพทย์', grade: 'นักเรียนแพทย์', rate: 27000, matched: true
-  });
-  assert.equal(payroll.getPayrollInfoForRole('ผู้อำนวยการแพทย์').rate, 45000);
-  assert.equal(payroll.getPayrollInfoForRole('Test 7 Day').grade, 'Test 7 Day');
-  assert.deepEqual(payroll.getPayrollInfoForRole('แอดมินแพทย์'), {
-    sourceRole: 'แอดมินแพทย์', grade: 'ผู้อำนวยการ', rate: 45000, matched: true
-  });
+  const bridge = fs.readFileSync(path.join(__dirname, '..', 'js', 'neon-bridge.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8');
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.ok(pkg.dependencies['@vercel/functions']);
+
+  assert.doesNotMatch(api, /registerGoogleSheetsRoutes|safeGoogleQueueShift|safeGoogleRefreshUserSheets|GOOGLE_OAUTH|google_sheets|google-sheets/);
+  assert.doesNotMatch(app, /Google Sheets|googleSheets|apiLoadAdminSheets|payroll-sheet-link|apiGoogleSheets/);
+  assert.doesNotMatch(client, /apiGoogleSheets|apiLoadAdminSheets|google-sheets/);
+  assert.ok(!bridge.includes('apiCheckIn('));
+  assert.ok(!bridge.includes('apiCheckOut('));
+  assert.ok(!bridge.includes('handleCheckIn = async'));
+  assert.ok(!bridge.includes('handleCheckOut = async'));
+  assert.doesNotMatch(html, /googleSheetsPanel|Google Sheets ส่วนตัว|google-sheets-panel/);
+  assert.ok(!config.crons?.some((cron) => String(cron.path).includes('google-sheets')));
+  assert.equal(pkg.dependencies['@vercel/functions'], undefined);
+  assert.match(html, /id="manualAttendancePanel"/);
+  assert.match(html, /id="manualAttendanceForm"/);
+  assert.match(html, /id="manualAttendanceUser"/);
+  assert.ok(api.includes("app.post('/api/shift-checkin', authRequired, attendanceManagerRequired"));
+  assert.ok(api.includes("app.post('/api/shift-checkout', authRequired, attendanceManagerRequired"));
+  assert.ok(api.includes('function isAttendanceManager(user)'));
+  assert.ok(api.includes("new Set(['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์'])"));
+  assert.ok(app.includes("['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์']"));
+  assert.ok(api.includes("return !!user?.isAdmin || directorRoles.has(role)"));
+  assert.ok(api.includes('recorded_by AS "recordedBy"'));
+  assert.ok(api.includes('recorded_by)'));
+  assert.ok(api.includes("timeZone: 'Asia/Bangkok'"));
+
+  const responses = await Promise.all([
+    fetch(`${apiUrl}/api/shift-checkin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'doctor', date: '2026-12-12', time: '09:00' }) }),
+    fetch(`${apiUrl}/api/shift-checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'doctor', date: '2026-12-12', time: '17:00' }) })
+  ]);
+  for (const response of responses) assert.equal(response.status, 401);
 });
 
 test('dashboard polls only visible data every ten seconds without a full page reload', () => {
