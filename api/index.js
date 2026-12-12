@@ -12,7 +12,6 @@
 require('dotenv').config();
 const express = require('express');
 const crypto = require('node:crypto');
-const { registerGoogleSheetsRoutes, safeGoogleQueueShift, safeGoogleRefreshUserSheets } = require('./google-sheets');
 const { getPayrollInfoForRole } = require('./pay-grade');
 const net = require('node:net');
 const cors = require('cors');
@@ -42,7 +41,6 @@ const DISCORD_WEBHOOK_STOCK = process.env.DISCORD_WEBHOOK_STOCK || process.env.D
 const DISCORD_WEBHOOK_VEHICLE = process.env.DISCORD_WEBHOOK_VEHICLE || '';
 const DISCORD_WEBHOOK_IDLE = process.env.DISCORD_WEBHOOK_IDLE || '';
 const DISCORD_WEBHOOK_LEAVE = process.env.DISCORD_WEBHOOK_LEAVE || '';
-const DISCORD_WEBHOOK_EMAIL = process.env.DISCORD_WEBHOOK_EMAIL || '';
 
 if (!process.env.DATABASE_URL) {
   console.error('Missing DATABASE_URL');
@@ -118,6 +116,34 @@ function thaiNow() {
     date: now.toLocaleDateString('th-TH', { timeZone }),
     time: now.toLocaleTimeString('th-TH', { hour12: false, timeZone }),
     iso: now.toISOString()
+  };
+}
+
+function parseThaiAttendanceMoment(dateInput, timeInput) {
+  const date = String(dateInput || '').trim();
+  const time = String(timeInput || '').trim();
+  const dateMatch = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
+  const timeMatch = /^([01]\\d|2[0-3]):([0-5]\\d)$/.exec(time);
+  if (!dateMatch || !timeMatch) throw new Error('กรุณาระบุวันที่และเวลาให้ถูกต้อง');
+
+  const [, yearText, monthText, dayText] = dateMatch;
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText);
+  const dateCheck = new Date(Date.UTC(year, month - 1, day, 12));
+  if (dateCheck.getUTCFullYear() !== year ||
+      dateCheck.getUTCMonth() !== month - 1 ||
+      dateCheck.getUTCDate() !== day) throw new Error('วันที่ไม่ถูกต้อง');
+
+  const [hourText, minuteText] = time.split(':');
+  const moment = new Date(`${date}T${time}:00+07:00`);
+  if (!Number.isFinite(moment.getTime())) throw new Error('วันที่หรือเวลาไม่ถูกต้อง');
+  if (moment.getTime() > Date.now() + 60_000) throw new Error('ไม่สามารถลงเวลาในอนาคตได้');
+
+  const dateTh = new Date(`${date}T12:00:00+07:00`)
+    .toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' });
+  return {
+    iso: moment.toISOString(),
+    date: dateTh,
+    time: `${hourText}:${minuteText}`
   };
 }
 
@@ -214,8 +240,21 @@ function monitoringRequired(req, res, next) {
 
 function stockManagerRequired(req, res, next) {
   const role = String(req.user?.role || '').toLowerCase();
-  const director = role.includes('ผู้อำนวยการ') && !role.includes('รอง');
+  const director = (role.includes('ผู้อำนวยการ') || role.startsWith('ผอ.')) && !role.includes('รอง');
   if (!req.user?.isAdmin && !director) return res.status(403).json({ error: 'ไม่มีสิทธิ์จัดการสต็อก' });
+  return next();
+}
+
+function isAttendanceManager(user) {
+  const role = String(user?.role || '').trim().toLowerCase();
+  const director = (role.includes('ผู้อำนวยการ') || role.startsWith('ผอ.')) && !role.includes('รอง');
+  return !!user?.isAdmin || director;
+}
+
+function attendanceManagerRequired(req, res, next) {
+  if (!isAttendanceManager(req.user)) {
+    return res.status(403).json({ error: 'เฉพาะ ผอ.หมอ หรือแอดมินเท่านั้นที่ลงเวลาให้แพทย์ได้' });
+  }
   return next();
 }
 
@@ -401,31 +440,6 @@ async function notifyDiscordLeaveDecision(request) {
   }));
 }
 
-async function notifyDiscordEmailChange(username) {
-  if (!DISCORD_WEBHOOK_EMAIL) return;
-  const rows = await sql`
-    SELECT c.google_email AS email, c.status,
-           u.username, u.display_name AS name, u.role
-    FROM public.google_sheets_connections c
-    INNER JOIN public.users u ON u.username = c.username
-    WHERE c.username = ${username} AND c.google_email IS NOT NULL
-    LIMIT 1
-  `;
-  const record = rows[0];
-  if (!record) return;
-  const connected = record.status === 'connected';
-  await postDiscordWebhook(DISCORD_WEBHOOK_EMAIL, discordEmbed({
-    title: connected ? '📧 เชื่อมต่ออีเมล Google แล้ว' : '📧 ยกเลิกการเชื่อมต่ออีเมล Google',
-    color: connected ? 0x2563eb : 0x64748b,
-    fields: [
-      { name: 'อีเมล Google (จากฐานข้อมูล)', value: record.email, inline: true },
-      { name: 'บัญชี Medic Shift Log', value: `${record.name || record.username} (@${record.username})`, inline: true },
-      { name: 'ตำแหน่ง', value: record.role || '-', inline: true },
-      { name: 'สถานะการเชื่อมต่อ', value: connected ? 'เชื่อมต่อแล้ว' : 'ไม่ได้เชื่อมต่อ' }
-    ]
-  }));
-}
-
 async function lookupUserProfile(username) {
   try {
     const rows = await sql`
@@ -546,9 +560,6 @@ app.post('/api/user-role', authRequired, async (req, res) => {
                 description AS desc
     `;
     if (!rows.length) return res.status(404).json({ error: 'ไม่พบผู้ใช้' });
-    if (hasRole) {
-      safeGoogleRefreshUserSheets(sql, uname).catch(() => {});
-    }
     const payroll = getPayrollInfoForRole(rows[0].role);
     return res.json({ ok: true, user: { ...rows[0], payGrade: payroll.grade, payRate: payroll.rate } });
   } catch (err) {
@@ -663,8 +674,6 @@ app.post('/api/logout', authRequired, async (req, res) => {
     safeError(res, err);
   }
 });
-
-registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError, notifyEmailChange: notifyDiscordEmailChange });
 
 app.get('/api/me', authRequired, async (req, res) => {
   try {
@@ -797,7 +806,7 @@ app.get('/api/shifts', authRequired, async (req, res) => {
   try {
     if (!needDb(res)) return;
     const { username } = req.query;
-    const canSeeAll = req.user.canViewMonitoring || req.user.isAdmin;
+    const canSeeAll = req.user.canViewMonitoring || isAttendanceManager(req.user);
     let target = username;
     if (!canSeeAll) target = req.user.sub;
 
@@ -805,14 +814,14 @@ app.get('/api/shifts', authRequired, async (req, res) => {
     if (target) {
       rows = await sql`
         SELECT id, username, type, datetime, date_th AS date, time_th AS time,
-               duration, is_forced AS "isForced"
+               duration, is_forced AS "isForced", recorded_by AS "recordedBy"
         FROM shift_logs WHERE username = ${target}
         ORDER BY created_at DESC LIMIT 500
       `;
     } else {
       rows = await sql`
         SELECT id, username, type, datetime, date_th AS date, time_th AS time,
-               duration, is_forced AS "isForced"
+               duration, is_forced AS "isForced", recorded_by AS "recordedBy"
         FROM shift_logs ORDER BY created_at DESC LIMIT 2000
       `;
     }
@@ -821,7 +830,7 @@ app.get('/api/shifts', authRequired, async (req, res) => {
       if (!log[r.username]) log[r.username] = [];
       log[r.username].push({
         id: r.id, type: r.type, datetime: r.datetime,
-        date: r.date, time: r.time, duration: r.duration, isForced: r.isForced
+        date: r.date, time: r.time, duration: r.duration, isForced: r.isForced, recordedBy: r.recordedBy
       });
     }
     res.json(log);
@@ -830,25 +839,31 @@ app.get('/api/shifts', authRequired, async (req, res) => {
   }
 });
 
-app.post('/api/shift-checkin', authRequired, async (req, res) => {
+app.post('/api/shift-checkin', authRequired, attendanceManagerRequired, async (req, res) => {
   try {
     if (!needDb(res)) return;
-    const username = req.user.sub;
-    const t = thaiNow();
+    const { username: targetUsername, date, time } = req.body || {};
+    const username = String(targetUsername || '').trim().toLowerCase();
+    if (!username || username.length > 64) return res.status(400).json({ error: 'กรุณาเลือกแพทย์ที่ต้องการลงเวลา' });
 
-    // The partial unique index is the final concurrency guard. The NOT EXISTS
-    // clause provides a friendly normal-path response before the insert.
+    const moment = parseThaiAttendanceMoment(date, time);
+    const exists = await sql`SELECT username FROM public.users WHERE username = ${username} LIMIT 1`;
+    if (!exists.length) return res.status(404).json({ error: 'ไม่พบบัญชีแพทย์ที่เลือก' });
+
     const inserted = await sql`
-      INSERT INTO shift_logs (username, type, datetime, date_th, time_th)
-      SELECT ${username}, 'เข้าเวร', ${t.iso}, ${t.date}, ${t.time}
+      INSERT INTO public.shift_logs
+        (username, type, datetime, date_th, time_th, recorded_by)
+      SELECT ${username}, 'เข้าเวร', ${moment.iso}::timestamptz,
+             ${moment.date}, ${moment.time}, ${req.user.sub}
       WHERE NOT EXISTS (
-        SELECT 1 FROM shift_logs
+        SELECT 1 FROM public.shift_logs
         WHERE username = ${username} AND type = 'เข้าเวร'
-          AND duration IS NULL AND date_th = ${t.date}
+          AND duration IS NULL AND date_th = ${moment.date}
       )
-      RETURNING id, username, type, datetime, date_th AS date, time_th AS time
+      RETURNING id, username, type, datetime, date_th AS date, time_th AS time,
+                recorded_by AS "recordedBy"
     `;
-    if (!inserted.length) return res.status(409).json({ error: 'เข้าเวรอยู่แล้ว' });
+    if (!inserted.length) return res.status(409).json({ error: 'แพทย์คนนี้มีรายการเข้าเวรที่ยังไม่ออกเวรในวันที่เลือกแล้ว' });
 
     const profile = await lookupUserProfile(username);
     notifyDiscordShift({
@@ -856,52 +871,42 @@ app.post('/api/shift-checkin', authRequired, async (req, res) => {
       username,
       displayName: profile.name,
       role: profile.role,
-      date: t.date,
-      time: t.time
+      date: moment.date,
+      time: moment.time
     }).catch(() => {});
-    const googleSheetsSync = await safeGoogleQueueShift(sql, username, inserted[0].id);
-    return res.json({ ...inserted[0], googleSheetsSync });
+    return res.status(201).json({ ok: true, ...inserted[0] });
   } catch (err) {
-    if (err?.code === '23505') return res.status(409).json({ error: 'เข้าเวรอยู่แล้ว' });
+    if (err?.code === '23505') return res.status(409).json({ error: 'แพทย์คนนี้มีรายการเข้าเวรที่ยังไม่ออกเวรในวันที่เลือกแล้ว' });
+    if (err instanceof Error && /กรุณา|วันที่|เวลา|อนาคต/.test(err.message)) return res.status(400).json({ error: err.message });
     safeError(res, err);
   }
 });
 
-app.post('/api/shift-checkout', authRequired, async (req, res) => {
+app.post('/api/shift-checkout', authRequired, attendanceManagerRequired, async (req, res) => {
   try {
     if (!needDb(res)) return;
-    const { isForced = false, username: targetUser } = req.body || {};
-    if (typeof isForced !== 'boolean') {
-      return res.status(400).json({ error: 'isForced ต้องเป็น boolean' });
-    }
-    if (targetUser !== undefined && (typeof targetUser !== 'string' || targetUser.length > 64)) {
-      return res.status(400).json({ error: 'ชื่อผู้ใช้ไม่ถูกต้อง' });
-    }
+    const { username: targetUsername, date, time } = req.body || {};
+    const username = String(targetUsername || '').trim().toLowerCase();
+    if (!username || username.length > 64) return res.status(400).json({ error: 'กรุณาเลือกแพทย์ที่ต้องการลงเวลา' });
 
-    let username = req.user.sub;
-    if (isForced && targetUser && targetUser !== req.user.sub) {
-      if (!req.user.canViewMonitoring && !req.user.isAdmin) {
-        return res.status(403).json({ error: 'ไม่มีสิทธิ์บังคับออกเวร' });
-      }
-      username = targetUser;
-    }
+    const moment = parseThaiAttendanceMoment(date, time);
+    const exists = await sql`SELECT username FROM public.users WHERE username = ${username} LIMIT 1`;
+    if (!exists.length) return res.status(404).json({ error: 'ไม่พบบัญชีแพทย์ที่เลือก' });
 
-    const t = thaiNow();
-    // Lock the selected open shift, close it, and insert its checkout event
-    // within one statement so concurrent checkout requests cannot duplicate it.
     const inserted = await sql`
       WITH candidate AS (
         SELECT id,
-          GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (${t.iso}::timestamptz - datetime))))::bigint AS total_seconds
-        FROM shift_logs
+          FLOOR(EXTRACT(EPOCH FROM (${moment.iso}::timestamptz - datetime)))::bigint AS total_seconds
+        FROM public.shift_logs
         WHERE username = ${username} AND type = 'เข้าเวร'
-          AND duration IS NULL AND date_th = ${t.date}
+          AND duration IS NULL AND date_th = ${moment.date}
+          AND datetime IS NOT NULL AND datetime < ${moment.iso}::timestamptz
         ORDER BY created_at DESC
         LIMIT 1
         FOR UPDATE
       ),
       updated AS (
-        UPDATE shift_logs AS shift
+        UPDATE public.shift_logs AS shift
         SET duration =
           CASE WHEN candidate.total_seconds >= 3600
             THEN (candidate.total_seconds / 3600)::text || ' ชม. '
@@ -915,33 +920,38 @@ app.post('/api/shift-checkout', authRequired, async (req, res) => {
         RETURNING shift.id AS shift_log_id, shift.username, shift.duration
       ),
       checkout_event AS (
-        INSERT INTO shift_logs (username, type, date_th, time_th, duration, is_forced)
-        SELECT username, 'ออกเวร', ${t.date}, ${t.time}, duration, ${isForced}
+        INSERT INTO public.shift_logs
+          (username, type, date_th, time_th, duration, is_forced, recorded_by)
+        SELECT username, 'ออกเวร', ${moment.date}, ${moment.time},
+               duration, false, ${req.user.sub}
         FROM updated
         RETURNING id, username, type, date_th AS date, time_th AS time,
-                  duration, is_forced AS "isForced"
+                  duration, is_forced AS "isForced", recorded_by AS "recordedBy"
       )
       SELECT checkout_event.*, updated.shift_log_id
       FROM checkout_event CROSS JOIN updated
     `;
 
-    if (!inserted.length) return res.status(409).json({ error: 'ไม่พบเวรที่ค้างอยู่' });
-    const result = inserted[0];
+    if (!inserted.length) {
+      return res.status(409).json({ error: 'ไม่พบรายการเข้าเวรที่ยังไม่ออกเวรในวันที่เลือก หรือเวลาออกเวรต้องอยู่หลังเวลาเข้าเวร' });
+    }
+
     await sql`DELETE FROM public.doctor_availability WHERE username = ${username}`;
+    const result = inserted[0];
     const profile = await lookupUserProfile(username);
     notifyDiscordShift({
       type: 'ออกเวร',
       username,
       displayName: profile.name,
       role: profile.role,
-      date: t.date,
-      time: t.time,
+      date: moment.date,
+      time: moment.time,
       duration: result.duration,
-      isForced
+      isForced: false
     }).catch(() => {});
-    const googleSheetsSync = await safeGoogleQueueShift(sql, username, result.shift_log_id);
-    return res.json({ ...result, googleSheetsSync });
+    return res.json({ ok: true, ...result });
   } catch (err) {
+    if (err instanceof Error && /กรุณา|วันที่|เวลา|อนาคต/.test(err.message)) return res.status(400).json({ error: err.message });
     safeError(res, err);
   }
 });
