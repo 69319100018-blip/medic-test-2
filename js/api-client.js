@@ -120,6 +120,10 @@ async function apiSetAvailability(mode) {
   return api('/availability', { method: 'POST', body: { mode } });
 }
 
+async function apiClearAvailability() {
+  return api('/availability', { method: 'DELETE' });
+}
+
 
 async function apiLoadFund() {
   return api('/fund');
