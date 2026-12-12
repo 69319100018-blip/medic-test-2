@@ -242,8 +242,13 @@ function updateAvailabilityControls() {
     });
 
     const status = document.getElementById('availabilityStatus');
-    if (!status) return;
     const record = currentDutyMembers.find((member) => member.username === currentUser);
+    const cancelButton = document.getElementById('btnAvailabilityCancel');
+    if (cancelButton) {
+        cancelButton.classList.toggle('hidden', !record?.availabilityMode);
+        cancelButton.disabled = !onDuty || !record?.availabilityMode || availabilityActionBusy;
+    }
+    if (!status) return;
     if (record?.availabilityMode === 'ว.11') {
         status.textContent = `ว.11 · ยังรับเคสได้ตามปกติ · ${formatAvailabilityRemaining(record.availabilityExpiresAt)}`;
         status.dataset.mode = 'ว.11';
@@ -253,6 +258,40 @@ function updateAvailabilityControls() {
     } else {
         status.textContent = onDuty ? 'สถานะปกติ · พร้อมรับเคส' : 'เข้าเวรก่อนจึงจะตั้งสถานะเหม่อได้';
         status.dataset.mode = 'normal';
+    }
+}
+
+async function handleSetAvailability(mode) {
+    if (!currentUser || !getOpenCheckIn(currentUser) || availabilityActionBusy) return;
+    availabilityActionBusy = true;
+    updateAvailabilityControls();
+    try {
+        await apiSetAvailability(mode);
+        await loadCurrentDuty();
+        showAlert('ตั้งสถานะแล้ว', mode + ' · เหม่อ 15 นาที', 'success');
+    } catch (err) {
+        showAlert('ตั้งสถานะไม่สำเร็จ', err.message || 'กรุณาลองใหม่อีกครั้ง', 'error');
+    } finally {
+        availabilityActionBusy = false;
+        updateAvailabilityControls();
+    }
+}
+
+async function handleClearAvailability() {
+    if (!currentUser || !getOpenCheckIn(currentUser) || availabilityActionBusy) return;
+    const record = currentDutyMembers.find((member) => member.username === currentUser);
+    if (!record?.availabilityMode) return;
+    availabilityActionBusy = true;
+    updateAvailabilityControls();
+    try {
+        await apiClearAvailability();
+        await loadCurrentDuty();
+        showAlert('ยกเลิกสถานะแล้ว', 'กลับสู่สถานะปกติ · พร้อมรับเคส', 'success');
+    } catch (err) {
+        showAlert('ยกเลิกสถานะไม่สำเร็จ', err.message || 'กรุณาลองใหม่อีกครั้ง', 'error');
+    } finally {
+        availabilityActionBusy = false;
+        updateAvailabilityControls();
     }
 }
 
@@ -2071,6 +2110,7 @@ function bindDashboardEvents() {
     document.getElementById('btnCheckOut')?.addEventListener('click', handleCheckOut);
     document.getElementById('btnAvailabilityW11')?.addEventListener('click', () => handleSetAvailability('ว.11'));
     document.getElementById('btnAvailabilityW12')?.addEventListener('click', () => handleSetAvailability('ว.12'));
+    document.getElementById('btnAvailabilityCancel')?.addEventListener('click', handleClearAvailability);
     document.getElementById('btnManual')?.addEventListener('click', () => window.open(manualUrl, '_blank'));
     document.getElementById('btnRules')?.addEventListener('click', () => window.open(rulesUrl, '_blank'));
     document.getElementById('btnFundDeposit')?.addEventListener('click', () => handleFundTransaction('deposit'));
