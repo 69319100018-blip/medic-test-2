@@ -760,6 +760,34 @@ app.post('/api/availability', authRequired, async (req, res) => {
   }
 });
 
+// Cancel a temporary doctor availability state and return to normal.
+app.delete('/api/availability', authRequired, async (req, res) => {
+  try {
+    if (!needDb(res)) return;
+    const rows = await sql`
+      DELETE FROM public.doctor_availability
+      WHERE username = ${req.user.sub}
+      RETURNING mode, started_at AS "startedAt", expires_at AS "expiresAt"
+    `;
+    if (!rows.length) return res.json({ ok: true, cancelled: false });
+
+    const profile = await lookupUserProfile(req.user.sub);
+    await postDiscordWebhook(DISCORD_WEBHOOK_IDLE, discordEmbed({
+      title: '🟢 แพทย์กลับสู่สถานะปกติ',
+      color: 0x16a34a,
+      fields: [
+        { name: 'แพทย์ / บัญชี', value: `${profile.name || req.user.sub} (@${req.user.sub})`, inline: true },
+        { name: 'ตำแหน่ง', value: profile.role || '-', inline: true },
+        { name: 'ยกเลิกสถานะ', value: rows[0].mode || '-' },
+        { name: 'สถานะใหม่', value: 'พร้อมรับเคสตามปกติ' }
+      ]
+    }));
+    return res.json({ ok: true, cancelled: true });
+  } catch (err) {
+    safeError(res, err);
+  }
+});
+
 // ---------- Shifts ----------
 app.get('/api/shifts', authRequired, async (req, res) => {
   try {
