@@ -307,7 +307,7 @@ function renderCurrentDuty() {
         }).join('');
     }
 
-    if (updated) updated.textContent = `อัปเดต ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}`;
+    if (updated) updated.textContent = `อัปเดต ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Bangkok' })}`;
     updateAvailabilityControls();
 }
 
@@ -1081,8 +1081,8 @@ async function handleAddStock() {
             source: source || 'ไม่ระบุแหล่งที่มา',
             addedBy: currentUser,
             manualStatus: 'auto',
-            date: now.toLocaleDateString('th-TH'),
-            time: now.toLocaleTimeString('th-TH', { hour12: false })
+            date: now.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }),
+            time: now.toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })
         });
         saveStockLocal();
         renderStock();
@@ -1214,8 +1214,8 @@ async function promptAdjustStock(id, direction) {
                 username: currentUser,
                 quantity: amount,
                 price,
-                date: now.toLocaleDateString('th-TH'),
-                time: now.toLocaleTimeString('th-TH', { hour12: false })
+                date: now.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }),
+                time: now.toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })
             });
             saveStockWithdrawalsLocal();
         }
@@ -1361,8 +1361,8 @@ async function handleAddVehicle() {
             username: currentUser,
             plate,
             model,
-            date: now.toLocaleDateString('th-TH'),
-            time: now.toLocaleTimeString('th-TH', { hour12: false })
+            date: now.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }),
+            time: now.toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })
         });
         saveVehicleLocal();
         renderVehicles();
@@ -1606,8 +1606,8 @@ async function handleAddDoctor() {
             role,
             note,
             addedBy: currentUser,
-            date: now.toLocaleDateString('th-TH'),
-            time: now.toLocaleTimeString('th-TH', { hour12: false })
+            date: now.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }),
+            time: now.toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })
         });
         saveDoctorsLocal();
         renderDoctors();
@@ -1925,7 +1925,7 @@ function renderTeamStatus() {
                 </div>
                 <span class="badge ${checkIn ? 'in' : 'out'}">${checkIn ? 'เข้าแล้ว' : 'ยังไม่เข้า'}</span>
             </div>
-            ${checkIn ? `<span>เข้าเวรเมื่อ ${new Date(checkIn.datetime).toLocaleTimeString('th-TH', { hour12: false })} | ทำงาน ${elapsed}</span>` : ''}
+            ${checkIn ? `<span>เข้าเวรเมื่อ ${new Date(checkIn.datetime).toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })} | ทำงาน ${elapsed}</span>` : ''}
             <div class="status-row" style="margin-top: 12px; gap: 10px;">
                 <button class="btn btn-secondary btn-small view-history" data-user="${username}" type="button">ดูประวัติ</button>
                 ${checkIn ? `<button class="btn btn-danger btn-small force-logout" data-user="${username}" type="button">ออกเวร</button>` : ''}
@@ -1966,7 +1966,7 @@ function renderForceOut() {
             <div class="status-row">
                 <div>
                     <strong>${profile.name}</strong>
-                    <span>เข้าเวร ${checkIn.date} เวลา ${new Date(checkIn.datetime).toLocaleTimeString('th-TH', { hour12: false })}</span>
+                    <span>เข้าเวร ${checkIn.date} เวลา ${new Date(checkIn.datetime).toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })}</span>
                 </div>
                 <button class="btn btn-danger force-logout" data-user="${username}">ออกเวร</button>
             </div>
@@ -2667,7 +2667,7 @@ function calendarIsoDate(date) {
 }
 
 function calendarDateFromIso(value) {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ''));
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
     if (!match) return new Date(Date.UTC(2000, 0, 1, 12));
     const [, year, month, day] = match.map(Number);
     return new Date(Date.UTC(year, month - 1, day, 12));
