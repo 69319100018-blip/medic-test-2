@@ -8,7 +8,6 @@ All webhook URLs are server-side Vercel Environment Variables. Never commit webh
 | --- | --- | --- | --- |
 | ลางาน | `1516786202336825434` | `DISCORD_WEBHOOK_LEAVE` | Only after a pending leave request is successfully approved or rejected. |
 | ห้องเหม่อ | `1516786202500661362` | `DISCORD_WEBHOOK_IDLE` | Immediately after a signed-in doctor who is on shift sets ว.11 or ว.12. The status expires after 15 minutes. |
-| ห้องใส่อีเมล | `1516786202500661364` | `DISCORD_WEBHOOK_EMAIL` | After Google OAuth links an email to a Medic account, and when that connection is disconnected. Email and account mapping are read from Neon. |
 
 ## Existing notification channels
 
@@ -35,4 +34,4 @@ Apply `migrations/005-doctor-availability.sql` before deploying the API version 
 
 ## Vercel variables
 
-Add the three active `DISCORD_WEBHOOK_*` variables (`IDLE`, `LEAVE`, and `EMAIL`) as **Sensitive** server-side variables. Configure production only after rotating the exposed webhook URLs and updating their replacements in Vercel. Preview variables can be set separately for isolated testing.
+Add the two active room-specific variables `DISCORD_WEBHOOK_IDLE` and `DISCORD_WEBHOOK_LEAVE` as **Sensitive** server-side variables. The existing shift, fund, stock, and vehicle webhook variables remain configured separately. Configure production only after rotating the exposed webhook URLs and updating their replacements in Vercel. Preview variables can be set separately for isolated testing.
