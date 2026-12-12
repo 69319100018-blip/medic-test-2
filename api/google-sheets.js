@@ -186,7 +186,7 @@ function weeklyTabName(weekStart) {
 }
 
 async function spreadsheetMetadata(token, spreadsheetId) {
-  return sheetsCall(token, spreadsheetId, 'GET', '?fields=sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description,range))');
+  return sheetsCall(token, spreadsheetId, 'GET', '?fields=sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description,range),conditionalFormats)');
 }
 
 function sheetA1Range(title, cells) {
@@ -781,9 +781,28 @@ async function ensurePayrollTabs(token, spreadsheetId, weekStart, ownerEmail, ad
     });
   }
 
+  // Rewrite the report labels on every reconciliation so existing tabs adopt the enterprise Thai labels too.
+  const dayHeaders = Array.from({ length: 7 }, (_unused, index) => {
+    const date = addIsoDays(weekStart, index);
+    return thaiWeekdayLabel(date) + ' ' + thaiDateLabel(date);
+  });
+  const reportHeaders = [
+    'ลำดับ', 'รายชื่อแพทย์', ...dayHeaders,
+    'รวมเวลา', 'ค่าตอบแทนรวม', 'ครบ 21 ชม.', 'รับเงินแล้ว', 'ยศจากฐานข้อมูล', 'อัตราตามยศ (บาท/ชม.)'
+  ];
+  const reportTitle = 'สรุปเวลาเข้าเวรและค่าตอบแทนประจำสัปดาห์ • ' +
+    thaiDateLabel(weekStart) + ' – ' + thaiDateLabel(addIsoDays(weekStart, 6));
+  await updateSheetValues(token, spreadsheetId, sheetA1Range(weekTitle, 'A1'), [[reportTitle]], 'RAW');
+  await updateSheetValues(token, spreadsheetId, sheetA1Range(weekTitle, 'A2:O2'), [reportHeaders], 'RAW');
+
   const shiftSheet = sheets.find((sheet) => sheet.properties?.title === TAB)?.properties || null;
   await applyPayrollSheetDesign(
-    token, spreadsheetId, shiftSheet?.sheetId, rankSheet.sheetId, weekSheet.sheetId
+    token,
+    spreadsheetId,
+    shiftSheet?.sheetId,
+    rankSheet.sheetId,
+    weekSheet.sheetId,
+    Array.isArray(weekSheetEntry?.conditionalFormats) && weekSheetEntry.conditionalFormats.length > 0
   );
   return { weekTitle, rankSheetId: rankSheet.sheetId, weekSheetId: weekSheet.sheetId };
 }
@@ -930,6 +949,7 @@ async function syncAllWeeklyTabsForConnection(sql, connection) {
   for (const weekStart of Array.from(weekStarts).sort()) {
     await syncWeeklyWeek(sql, token, connection, profile, weekStart);
   }
+  return weekStarts.size;
 }
 
 async function safeGoogleEnsureCurrentWeek(sql, username) {
