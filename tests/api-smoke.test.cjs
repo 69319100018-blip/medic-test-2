@@ -329,7 +329,7 @@ test('personal Google Sheets integration is removed and manual attendance is res
   assert.ok(!bridge.includes('handleCheckIn = async'));
   assert.ok(!bridge.includes('handleCheckOut = async'));
   assert.doesNotMatch(html, /googleSheetsPanel|Google Sheets ส่วนตัว|google-sheets-panel/);
-  assert.equal(config.crons?.some((cron) => String(cron.path).includes('google-sheets')), false);
+  assert.ok(!config.crons?.some((cron) => String(cron.path).includes('google-sheets')));
   assert.equal(pkg.dependencies['@vercel/functions'], undefined);
   assert.match(html, /id="manualAttendancePanel"/);
   assert.match(html, /id="manualAttendanceForm"/);
