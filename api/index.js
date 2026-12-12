@@ -245,9 +245,9 @@ function stockManagerRequired(req, res, next) {
 }
 
 function isAttendanceManager(user) {
-  const role = String(user?.role || '').trim().toLowerCase();
-  const director = (role.includes('ผู้อำนวยการ') || role.startsWith('ผอ.')) && !role.includes('รอง');
-  return !!user?.isAdmin || director;
+  const role = String(user?.role || '').trim().toLowerCase().replace(/[\\s.]/g, '');
+  const directorRoles = new Set(['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์']);
+  return !!user?.isAdmin || directorRoles.has(role);
 }
 
 function attendanceManagerRequired(req, res, next) {
