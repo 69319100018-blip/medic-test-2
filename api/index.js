@@ -5,7 +5,9 @@
  *   DISCORD_WEBHOOK_URL (เข้า-ออกเวร),
  *   DISCORD_WEBHOOK_FUND (เงินกองกลาง),
  *   DISCORD_WEBHOOK_STOCK (เบิก/เติมสต็อก),
- *   DISCORD_WEBHOOK_VEHICLE (ทะเบียนรถ)
+ *   DISCORD_WEBHOOK_VEHICLE (ทะเบียนรถ),
+ *   DISCORD_WEBHOOK_IDLE, DISCORD_WEBHOOK_LEAVE,
+ *   DISCORD_WEBHOOK_EMAIL, DISCORD_WEBHOOK_ACTIVITY
  */
 require('dotenv').config();
 const express = require('express');
@@ -38,6 +40,10 @@ const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL || '';
 const DISCORD_WEBHOOK_FUND = process.env.DISCORD_WEBHOOK_FUND || '';
 const DISCORD_WEBHOOK_STOCK = process.env.DISCORD_WEBHOOK_STOCK || process.env.DISCORD_WEBHOOK_FUND_STOCK || '';
 const DISCORD_WEBHOOK_VEHICLE = process.env.DISCORD_WEBHOOK_VEHICLE || '';
+const DISCORD_WEBHOOK_IDLE = process.env.DISCORD_WEBHOOK_IDLE || '';
+const DISCORD_WEBHOOK_LEAVE = process.env.DISCORD_WEBHOOK_LEAVE || '';
+const DISCORD_WEBHOOK_EMAIL = process.env.DISCORD_WEBHOOK_EMAIL || '';
+const DISCORD_WEBHOOK_ACTIVITY = process.env.DISCORD_WEBHOOK_ACTIVITY || '';
 
 if (!process.env.DATABASE_URL) {
   console.error('Missing DATABASE_URL');
@@ -360,6 +366,86 @@ async function notifyDiscordVehicle({ title, color, fields }) {
   await postDiscordWebhook(DISCORD_WEBHOOK_VEHICLE, discordEmbed({ title, color, fields }));
 }
 
+async function notifyDiscordAvailability({ username, displayName, role, mode, startedAt, expiresAt }) {
+  const canReceiveCases = mode === 'ว.11';
+  const localTime = (value) => value
+    ? new Date(value).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' })
+    : '-';
+  await postDiscordWebhook(DISCORD_WEBHOOK_IDLE, discordEmbed({
+    title: canReceiveCases ? '🟡 แพทย์แจ้ง ว.11 — เหม่อ 15 นาที' : '🔴 แพทย์แจ้ง ว.12 — เหม่อ 15 นาที',
+    color: canReceiveCases ? 0xf59e0b : 0xef4444,
+    fields: [
+      { name: 'แพทย์ / บัญชี', value: `${displayName || username} (@${username})`, inline: true },
+      { name: 'ตำแหน่ง', value: role || '-', inline: true },
+      { name: 'สถานะ', value: mode, inline: true },
+      { name: 'การรับเคส', value: canReceiveCases ? 'ยังรับเคสได้ตามปกติ' : 'ไม่สามารถรับเคสได้ในช่วงนี้' },
+      { name: 'เริ่มพัก', value: localTime(startedAt), inline: true },
+      { name: 'หมดเวลา', value: localTime(expiresAt), inline: true }
+    ]
+  }));
+}
+
+async function notifyDiscordActivity({ event, username, displayName, role }) {
+  const timeRange = event.startTime
+    ? `${event.startTime}${event.endTime ? `–${event.endTime}` : ''}`
+    : 'ตลอดวัน';
+  await postDiscordWebhook(DISCORD_WEBHOOK_ACTIVITY, discordEmbed({
+    title: '📅 เพิ่มกิจกรรมแพทย์ในปฏิทิน',
+    color: 0x2563eb,
+    fields: [
+      { name: 'กิจกรรม', value: event.title, inline: true },
+      { name: 'วันที่', value: event.date, inline: true },
+      { name: 'เวลา', value: timeRange, inline: true },
+      { name: 'สถานที่', value: event.location || 'ไม่ระบุ' },
+      { name: 'รายละเอียด', value: event.description || 'ไม่มีรายละเอียด' },
+      { name: 'เพิ่มโดย', value: `${displayName || username} (@${username})`, inline: true },
+      { name: 'ตำแหน่ง', value: role || '-', inline: true }
+    ]
+  }));
+}
+
+async function notifyDiscordLeaveDecision(request) {
+  const approved = request.status === 'approved';
+  await postDiscordWebhook(DISCORD_WEBHOOK_LEAVE, discordEmbed({
+    title: approved ? '✅ ผลการพิจารณา: อนุมัติการลา' : '⛔ ผลการพิจารณา: ไม่อนุมัติการลา',
+    color: approved ? 0x16a34a : 0xdc2626,
+    fields: [
+      { name: 'ผู้ยื่นคำขอ', value: `${request.requesterName || request.username} (@${request.username})`, inline: true },
+      { name: 'ตำแหน่ง', value: request.requesterRole || '-', inline: true },
+      { name: 'ประเภทการลา', value: request.leaveType || '-', inline: true },
+      { name: 'วันที่ลา', value: `${request.startDate} ถึง ${request.endDate}` },
+      { name: 'เหตุผล', value: request.reason || 'ไม่ได้ระบุ' },
+      { name: approved ? 'หมายเหตุ' : 'เหตุผลที่ไม่อนุมัติ', value: request.reviewNote || '-' },
+      { name: 'ผู้พิจารณา', value: request.reviewedByName || 'ผู้มีอำนาจอนุมัติ' }
+    ]
+  }));
+}
+
+async function notifyDiscordEmailChange(username) {
+  if (!DISCORD_WEBHOOK_EMAIL) return;
+  const rows = await sql`
+    SELECT c.google_email AS email, c.status,
+           u.username, u.display_name AS name, u.role
+    FROM public.google_sheets_connections c
+    INNER JOIN public.users u ON u.username = c.username
+    WHERE c.username = ${username} AND c.google_email IS NOT NULL
+    LIMIT 1
+  `;
+  const record = rows[0];
+  if (!record) return;
+  const connected = record.status === 'connected';
+  await postDiscordWebhook(DISCORD_WEBHOOK_EMAIL, discordEmbed({
+    title: connected ? '📧 เชื่อมต่ออีเมล Google แล้ว' : '📧 ยกเลิกการเชื่อมต่ออีเมล Google',
+    color: connected ? 0x2563eb : 0x64748b,
+    fields: [
+      { name: 'อีเมล Google (จากฐานข้อมูล)', value: record.email, inline: true },
+      { name: 'บัญชี Medic Shift Log', value: `${record.name || record.username} (@${record.username})`, inline: true },
+      { name: 'ตำแหน่ง', value: record.role || '-', inline: true },
+      { name: 'สถานะการเชื่อมต่อ', value: connected ? 'เชื่อมต่อแล้ว' : 'ไม่ได้เชื่อมต่อ' }
+    ]
+  }));
+}
+
 async function lookupUserProfile(username) {
   try {
     const rows = await sql`
@@ -598,7 +684,7 @@ app.post('/api/logout', authRequired, async (req, res) => {
   }
 });
 
-registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError });
+registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError, notifyEmailChange: notifyDiscordEmailChange });
 
 app.get('/api/me', authRequired, async (req, res) => {
   try {
@@ -661,9 +747,14 @@ app.get('/api/on-duty', authRequired, async (req, res) => {
              u.role,
              u.avatar,
              s.time_th AS "checkInTime",
-             s.datetime AS "checkInAt"
+             s.datetime AS "checkInAt",
+             a.mode AS "availabilityMode",
+             a.started_at AS "availabilityStartedAt",
+             a.expires_at AS "availabilityExpiresAt"
       FROM public.shift_logs s
       INNER JOIN public.users u ON u.username = s.username
+      LEFT JOIN public.doctor_availability a
+        ON a.username = s.username AND a.expires_at > NOW()
       WHERE s.type = 'เข้าเวร'
         AND s.duration IS NULL
         AND s.date_th = ${today}
@@ -671,6 +762,51 @@ app.get('/api/on-duty', authRequired, async (req, res) => {
     `;
     rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'th'));
     return res.json(rows);
+  } catch (err) {
+    safeError(res, err);
+  }
+});
+
+// ---------- Temporary doctor availability (ว.11 / ว.12) ----------
+app.post('/api/availability', authRequired, async (req, res) => {
+  try {
+    if (!needDb(res)) return;
+    const mode = String(req.body?.mode || '').trim();
+    if (!['ว.11', 'ว.12'].includes(mode)) {
+      return res.status(400).json({ error: 'สถานะที่เลือกไม่ถูกต้อง' });
+    }
+
+    const t = thaiNow();
+    const openShift = await sql`
+      SELECT id FROM public.shift_logs
+      WHERE username = ${req.user.sub} AND type = 'เข้าเวร'
+        AND duration IS NULL AND date_th = ${t.date}
+      ORDER BY created_at DESC LIMIT 1
+    `;
+    if (!openShift.length) {
+      return res.status(409).json({ error: 'ต้องเข้าเวรก่อนจึงจะตั้งสถานะ ว.11 หรือ ว.12 ได้' });
+    }
+
+    const rows = await sql`
+      INSERT INTO public.doctor_availability
+        (username, mode, started_at, expires_at, updated_at)
+      VALUES (${req.user.sub}, ${mode}, NOW(), NOW() + INTERVAL '15 minutes', NOW())
+      ON CONFLICT (username) DO UPDATE SET
+        mode = EXCLUDED.mode,
+        started_at = NOW(),
+        expires_at = NOW() + INTERVAL '15 minutes',
+        updated_at = NOW()
+      RETURNING mode, started_at AS "startedAt", expires_at AS "expiresAt"
+    `;
+
+    const profile = await lookupUserProfile(req.user.sub);
+    await notifyDiscordAvailability({
+      username: req.user.sub,
+      displayName: profile.name,
+      role: profile.role,
+      ...rows[0]
+    });
+    return res.json({ ok: true, ...rows[0] });
   } catch (err) {
     safeError(res, err);
   }
@@ -811,6 +947,7 @@ app.post('/api/shift-checkout', authRequired, async (req, res) => {
 
     if (!inserted.length) return res.status(409).json({ error: 'ไม่พบเวรที่ค้างอยู่' });
     const result = inserted[0];
+    await sql`DELETE FROM public.doctor_availability WHERE username = ${username}`;
     const profile = await lookupUserProfile(username);
     notifyDiscordShift({
       type: 'ออกเวร',
@@ -1305,6 +1442,13 @@ app.post('/api/calendar-events', authRequired, calendarManagerRequired, async (r
          ${req.user.sub}, ${req.user.sub})
       RETURNING id::text AS id
     `;
+    const profile = await lookupUserProfile(req.user.sub);
+    await notifyDiscordActivity({
+      event,
+      username: req.user.sub,
+      displayName: profile.name,
+      role: profile.role
+    });
     return res.status(201).json({ ok: true, id: rows[0].id });
   } catch (err) {
     safeError(res, err);
@@ -1478,6 +1622,23 @@ app.patch('/api/leave-request', authRequired, leaveApproverRequired, async (req,
       if (!existing.length) return res.status(404).json({ error: 'ไม่พบคำขอลานี้' });
       return res.status(409).json({ error: 'คำขอนี้ได้รับการพิจารณาไปแล้ว', status: existing[0].status });
     }
+    const details = await sql`
+      SELECT r.id::text AS id, r.username,
+             COALESCE(u.display_name, r.username) AS "requesterName",
+             u.role AS "requesterRole",
+             r.leave_type AS "leaveType",
+             TO_CHAR(r.start_date, 'YYYY-MM-DD') AS "startDate",
+             TO_CHAR(r.end_date, 'YYYY-MM-DD') AS "endDate",
+             r.reason, r.status,
+             r.review_note AS "reviewNote",
+             COALESCE(reviewer.display_name, r.reviewed_by) AS "reviewedByName"
+      FROM public.leave_requests r
+      LEFT JOIN public.users u ON u.username = r.username
+      LEFT JOIN public.users reviewer ON reviewer.username = r.reviewed_by
+      WHERE r.id = ${rows[0].id}::bigint
+      LIMIT 1
+    `;
+    if (details[0]) await notifyDiscordLeaveDecision(details[0]);
     return res.json({ ok: true, ...rows[0] });
   } catch (err) {
     safeError(res, err);
