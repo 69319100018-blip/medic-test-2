@@ -7,7 +7,6 @@
  *   DISCORD_WEBHOOK_STOCK (เบิก/เติมสต็อก),
  *   DISCORD_WEBHOOK_VEHICLE (ทะเบียนรถ),
  *   DISCORD_WEBHOOK_IDLE, DISCORD_WEBHOOK_LEAVE,
- *   DISCORD_WEBHOOK_EMAIL
  */
 require('dotenv').config();
 const express = require('express');
@@ -114,7 +113,7 @@ function thaiNow() {
   return {
     now,
     date: now.toLocaleDateString('th-TH', { timeZone }),
-    time: now.toLocaleTimeString('th-TH', { hour12: false, timeZone }),
+    time: now.toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone }),
     iso: now.toISOString()
   };
 }
@@ -122,8 +121,8 @@ function thaiNow() {
 function parseThaiAttendanceMoment(dateInput, timeInput) {
   const date = String(dateInput || '').trim();
   const time = String(timeInput || '').trim();
-  const dateMatch = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(date);
-  const timeMatch = /^([01]\\d|2[0-3]):([0-5]\\d)$/.exec(time);
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
   if (!dateMatch || !timeMatch) throw new Error('กรุณาระบุวันที่และเวลาให้ถูกต้อง');
 
   const [, yearText, monthText, dayText] = dateMatch;
