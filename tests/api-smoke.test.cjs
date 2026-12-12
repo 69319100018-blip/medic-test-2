@@ -329,7 +329,7 @@ test('Google Sheets enterprise design preserves payroll data and is available on
   assert.match(source, /app\.post\('\/api\/google-sheets\/design', authRequired/);
   assert.match(source, /WHERE username = \$\{req\.user\.sub\}/);
   assert.match(source, /syncAllWeeklyTabsForConnection\(sql, connection\)/);
-  assert.match(source, /frozenColumnCount: 2/);
+  assert.match(source, /updateGrid\(weekSheetId, 2, 2/);
   assert.match(source, /conditionalFormats\)/);
   assert.match(source, /'รวมเวลา', 'ค่าตอบแทนรวม'/);
   assert.match(source, /pattern: '\[h\]:mm'/);
