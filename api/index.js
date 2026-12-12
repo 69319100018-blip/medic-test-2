@@ -898,7 +898,7 @@ app.post('/api/shift-checkout', authRequired, attendanceManagerRequired, async (
           FLOOR(EXTRACT(EPOCH FROM (${moment.iso}::timestamptz - datetime)))::bigint AS total_seconds
         FROM public.shift_logs
         WHERE username = ${username} AND type = 'เข้าเวร'
-          AND duration IS NULL AND date_th = ${moment.date}
+          AND duration IS NULL
           AND datetime IS NOT NULL AND datetime < ${moment.iso}::timestamptz
         ORDER BY created_at DESC
         LIMIT 1
