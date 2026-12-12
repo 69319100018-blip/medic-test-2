@@ -62,10 +62,11 @@ function getDefaultFundState() {
 
 function thaiNow() {
     const now = new Date();
+    const timeZone = 'Asia/Bangkok';
     return {
         now,
-        date: now.toLocaleDateString('th-TH'),
-        time: now.toLocaleTimeString('th-TH', { hour12: false }),
+        date: now.toLocaleDateString('th-TH', { timeZone }),
+        time: now.toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone }),
         iso: now.toISOString()
     };
 }
@@ -595,43 +596,12 @@ async function retryPersonalGoogleSheets() {
   } finally { googleSheetsBusy = false; }
 }
 
-async function syncGoogleEmailDirectoryToDiscord() {
-  if (googleSheetsBusy || !isAdmin(currentUser)) return;
-  const confirmed = window.Swal
-    ? (await Swal.fire({
-        title: 'ส่งรายชื่ออีเมลไป Discord?',
-        text: 'ระบบจะส่งเฉพาะอีเมล Google ที่เชื่อมต่ออยู่ พร้อมชื่อและบัญชี Medic ของแต่ละคน',
-        icon: 'info',
-        showCancelButton: true,
-        confirmButtonText: 'ส่งรายชื่อ',
-        cancelButtonText: 'ยกเลิก'
-      })).isConfirmed
-    : window.confirm('ส่งรายชื่ออีเมล Google ที่เชื่อมต่ออยู่ไปยัง Discord หรือไม่?');
-  if (!confirmed) return;
-
-  googleSheetsBusy = true;
-  const button = document.getElementById('btnGoogleSheetsEmailSync');
-  if (button) button.disabled = true;
-  try {
-    const result = await apiSyncGoogleEmailsToDiscord();
-    showAlert('ส่งรายชื่ออีเมลแล้ว', `ส่งข้อมูลจากฐานข้อมูล ${Number(result.count || 0)} บัญชีไปยังห้องใส่อีเมล`, 'success');
-  } catch (err) {
-    showAlert('ส่งรายชื่ออีเมลไม่สำเร็จ', err.message || 'กรุณาลองใหม่อีกครั้ง', 'error');
-  } finally {
-    googleSheetsBusy = false;
-    if (button) button.disabled = false;
-  }
-}
-
 function initGoogleSheetsPanel() {
   if (!document.getElementById('googleSheetsPanel') || googleSheetsUiReady) return;
   googleSheetsUiReady = true;
   document.getElementById('btnGoogleSheetsConnect')?.addEventListener('click', connectPersonalGoogleSheets);
   document.getElementById('btnGoogleSheetsDisconnect')?.addEventListener('click', disconnectPersonalGoogleSheets);
   document.getElementById('btnGoogleSheetsRetry')?.addEventListener('click', retryPersonalGoogleSheets);
-  const emailSyncButton = document.getElementById('btnGoogleSheetsEmailSync');
-  emailSyncButton?.classList.toggle('hidden', !isAdmin(currentUser));
-  emailSyncButton?.addEventListener('click', syncGoogleEmailDirectoryToDiscord);
   const url = new URL(window.location.href);
   const result = url.searchParams.get('googleSheets');
   if (result) {
@@ -666,18 +636,18 @@ function formatElapsed(seconds) {
 }
 
 function nowTime() {
-    return new Date().toLocaleTimeString('th-TH', { hour12: false });
+    return new Date().toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' });
 }
 
 function todayDate() {
-    return new Date().toLocaleDateString('th-TH');
+    return new Date().toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' });
 }
 
 function getTodayLogs(username) {
     const logs = shiftLog[username] || [];
     return logs.filter((item) => {
         const logDate = new Date(item.datetime || item.date);
-        return logDate.toLocaleDateString('th-TH') === todayDate();
+        return logDate.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }) === todayDate();
     });
 }
 
@@ -2683,20 +2653,33 @@ const calendarUiState = {
     returnFocus: null
 };
 
+const CALENDAR_TIME_ZONE = 'Asia/Bangkok';
+
 function calendarIsoDate(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: CALENDAR_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
 }
 
 function calendarDateFromIso(value) {
-    const [year, month, day] = String(value || '').split('-').map(Number);
-    return new Date(year, month - 1, day);
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ''));
+    if (!match) return new Date(Date.UTC(2000, 0, 1, 12));
+    const [, year, month, day] = match.map(Number);
+    return new Date(Date.UTC(year, month - 1, day, 12));
+}
+
+function calendarMonthDate(year, monthIndex, day = 1) {
+    return new Date(Date.UTC(year, monthIndex, day, 12));
 }
 
 function calendarThaiDate(value, options = {}) {
     return new Intl.DateTimeFormat('th-TH', {
+        timeZone: CALENDAR_TIME_ZONE,
         weekday: options.weekday || undefined,
         day: 'numeric',
         month: 'long',
@@ -2712,7 +2695,8 @@ function calendarCanManage(username) {
 
 function calendarEventTime(event) {
     if (!event.startTime) return 'ตลอดวัน';
-    return event.endTime ? `${event.startTime} – ${event.endTime}` : `เริ่ม ${event.startTime}`;
+    const start = `${event.startTime} น.`;
+    return event.endTime ? `${start} – ${event.endTime} น.` : `เริ่ม ${start}`;
 }
 
 function renderCalendarMonth() {
@@ -2720,14 +2704,15 @@ function renderCalendarMonth() {
     const grid = document.getElementById('calendarGrid');
     if (!monthTitle || !grid || !calendarUiState.month) return;
 
-    const year = calendarUiState.month.getFullYear();
-    const month = calendarUiState.month.getMonth();
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const year = calendarUiState.month.getUTCFullYear();
+    const month = calendarUiState.month.getUTCMonth();
+    const firstDay = calendarMonthDate(year, month, 1).getUTCDay();
+    const daysInMonth = calendarMonthDate(year, month + 1, 0).getUTCDate();
     monthTitle.textContent = new Intl.DateTimeFormat('th-TH', {
+        timeZone: CALENDAR_TIME_ZONE,
         month: 'long',
         year: 'numeric'
-    }).format(new Date(year, month, 1));
+    }).format(calendarMonthDate(year, month, 1));
 
     const today = calendarIsoDate(new Date());
     const cells = [];
@@ -2735,7 +2720,7 @@ function renderCalendarMonth() {
         cells.push('<span class="calendar-day-spacer" aria-hidden="true"></span>');
     }
     for (let day = 1; day <= daysInMonth; day++) {
-        const date = calendarIsoDate(new Date(year, month, day));
+        const date = calendarIsoDate(calendarMonthDate(year, month, day));
         const count = calendarUiState.events.filter((event) => event.date === date).length;
         const selected = date === calendarUiState.selectedDate;
         const isToday = date === today;
@@ -2807,10 +2792,10 @@ function renderCalendarDayDetails() {
 async function loadCalendarMonth() {
     const eventsList = document.getElementById('calendarEventsList');
     if (!calendarUiState.month) return;
-    const year = calendarUiState.month.getFullYear();
-    const month = calendarUiState.month.getMonth();
-    const from = calendarIsoDate(new Date(year, month, 1));
-    const to = calendarIsoDate(new Date(year, month + 1, 0));
+    const year = calendarUiState.month.getUTCFullYear();
+    const month = calendarUiState.month.getUTCMonth();
+    const from = calendarIsoDate(calendarMonthDate(year, month, 1));
+    const to = calendarIsoDate(calendarMonthDate(year, month + 1, 0));
     if (eventsList) eventsList.innerHTML = '<div class="calendar-loading"><span class="calendar-spinner"></span> กำลังโหลดกิจกรรม...</div>';
 
     try {
@@ -2882,9 +2867,10 @@ async function openCalendar() {
     const modal = document.getElementById('calendarModal');
     if (!modal) return;
     calendarUiState.returnFocus = document.getElementById('btnCalendar');
-    const today = new Date();
-    calendarUiState.month = new Date(today.getFullYear(), today.getMonth(), 1);
-    calendarUiState.selectedDate = calendarIsoDate(today);
+    const today = calendarIsoDate(new Date());
+    const [year, month, day] = today.split('-').map(Number);
+    calendarUiState.month = calendarMonthDate(year, month - 1, 1);
+    calendarUiState.selectedDate = today;
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
     hideCalendarForm();
@@ -2895,9 +2881,9 @@ async function openCalendar() {
 
 async function changeCalendarMonth(offset) {
     if (!calendarUiState.month) return;
-    calendarUiState.month = new Date(
-        calendarUiState.month.getFullYear(),
-        calendarUiState.month.getMonth() + offset,
+    calendarUiState.month = calendarMonthDate(
+        calendarUiState.month.getUTCFullYear(),
+        calendarUiState.month.getUTCMonth() + offset,
         1
     );
     calendarUiState.selectedDate = calendarIsoDate(calendarUiState.month);
@@ -2933,7 +2919,7 @@ async function saveCalendarEvent(event) {
             await apiCreateCalendarEvent(payload);
         }
         const [year, month] = payload.date.split('-').map(Number);
-        calendarUiState.month = new Date(year, month - 1, 1);
+        calendarUiState.month = calendarMonthDate(year, month - 1, 1);
         calendarUiState.selectedDate = payload.date;
         hideCalendarForm();
         await loadCalendarMonth();
@@ -2971,9 +2957,10 @@ function initCalendarFeature() {
     document.getElementById('btnCalendarPrev')?.addEventListener('click', () => changeCalendarMonth(-1));
     document.getElementById('btnCalendarNext')?.addEventListener('click', () => changeCalendarMonth(1));
     document.getElementById('btnCalendarToday')?.addEventListener('click', async () => {
-        const today = new Date();
-        calendarUiState.month = new Date(today.getFullYear(), today.getMonth(), 1);
-        calendarUiState.selectedDate = calendarIsoDate(today);
+        const today = calendarIsoDate(new Date());
+        const [year, month] = today.split('-').map(Number);
+        calendarUiState.month = calendarMonthDate(year, month - 1, 1);
+        calendarUiState.selectedDate = today;
         hideCalendarForm();
         await loadCalendarMonth();
     });
