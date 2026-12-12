@@ -1839,7 +1839,7 @@ function renderForceOut() {
 ${canManageAttendance(currentUser) ? `<button class="btn btn-danger force-logout" data-user="${escapeHtml(username)}" type="button">ลงเวลาออก</button>` : ''}
             </div>
         `;
-        card.querySelector('.force-logout').addEventListener('click', () => confirmForceOut(username));
+        card.querySelector('.force-logout')?.addEventListener('click', () => confirmForceOut(username));
         panel.appendChild(card);
     });
     if (!hasActive) {
