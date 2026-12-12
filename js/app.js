@@ -582,6 +582,13 @@ function isAdmin(username) {
     return userProfiles[username]?.isAdmin === true;
 }
 
+function canManageAttendance(username) {
+    const profile = userProfiles[username];
+    if (profile?.isAdmin === true) return true;
+    const role = String(profile?.role || '').trim().toLowerCase();
+    return (role.includes('ผู้อำนวยการ') || role.startsWith('ผอ.')) && !role.includes('รอง');
+}
+
 function canManageStock(username) {
     const profile = userProfiles[username];
     if (!profile) return false;
@@ -631,14 +638,6 @@ function showAlert(title, text, icon = 'info') {
 }
 
 function updateActionButtons() {
-    const btnIn = document.getElementById('btnCheckIn');
-    const btnOut = document.getElementById('btnCheckOut');
-    const status = getOpenCheckIn(currentUser);
-    if (!btnIn || !btnOut) return;
-    btnIn.disabled = Boolean(status);
-    btnOut.disabled = !Boolean(status);
-    btnIn.classList.toggle('cta-glow', !btnIn.disabled);
-    btnOut.classList.toggle('cta-glow', !btnOut.disabled);
     updateAvailabilityControls();
 }
 
@@ -1758,11 +1757,15 @@ function renderLog() {
     logs.forEach((log) => {
         const card = document.createElement('div');
         card.className = 'log-item';
+        const recorderName = log.recordedBy
+            ? (userProfiles[log.recordedBy]?.name || log.recordedBy)
+            : '';
+        const recorderLabel = recorderName ? ` · ผู้ลงเวลา: ${escapeHtml(recorderName)}` : '';
         if (log.type === 'เข้าเวร') {
-            card.innerHTML = `<strong>✅ เข้าเวร</strong><span>${log.date} เวลา ${log.time}</span>`;
+            card.innerHTML = `<strong>✅ เข้าเวร</strong><span>${escapeHtml(log.date)} เวลา ${escapeHtml(log.time)}${recorderLabel}</span>`;
         } else {
             const forced = log.isForced ? ' (บังคับ)' : '';
-            card.innerHTML = `<strong>🚪 ออกเวร</strong><span>${log.date} เวลา ${log.time} ${log.duration ? `(${log.duration})` : ''}${forced}</span>`;
+            card.innerHTML = `<strong>🚪 ออกเวร</strong><span>${escapeHtml(log.date)} เวลา ${escapeHtml(log.time)} ${log.duration ? `(${escapeHtml(log.duration)})` : ''}${forced}${recorderLabel}</span>`;
         }
         list.appendChild(card);
     });
@@ -1793,7 +1796,7 @@ function renderTeamStatus() {
             ${checkIn ? `<span>เข้าเวรเมื่อ ${new Date(checkIn.datetime).toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })} | ทำงาน ${elapsed}</span>` : ''}
             <div class="status-row" style="margin-top: 12px; gap: 10px;">
                 <button class="btn btn-secondary btn-small view-history" data-user="${username}" type="button">ดูประวัติ</button>
-                ${checkIn ? `<button class="btn btn-danger btn-small force-logout" data-user="${username}" type="button">ออกเวร</button>` : ''}
+                ${checkIn && canManageAttendance(currentUser) ? `<button class="btn btn-danger btn-small force-logout" data-user="${escapeHtml(username)}" type="button">ลงเวลาออก</button>` : ''}
             </div>
         `;
         panel.appendChild(card);
@@ -1833,7 +1836,7 @@ function renderForceOut() {
                     <strong>${profile.name}</strong>
                     <span>เข้าเวร ${checkIn.date} เวลา ${new Date(checkIn.datetime).toLocaleTimeString('th-TH', { hourCycle: 'h23', timeZone: 'Asia/Bangkok' })}</span>
                 </div>
-                <button class="btn btn-danger force-logout" data-user="${username}">ออกเวร</button>
+${canManageAttendance(currentUser) ? `<button class="btn btn-danger force-logout" data-user="${escapeHtml(username)}" type="button">ลงเวลาออก</button>` : ''}
             </div>
         `;
         card.querySelector('.force-logout').addEventListener('click', () => confirmForceOut(username));
@@ -1846,87 +1849,151 @@ function renderForceOut() {
 }
 
 // บังคับออกเวร — บันทึกในเครื่อง
-async function confirmForceOut(username) {
+function currentBangkokDateInput() {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
+}
+
+function currentBangkokTimeInput() {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return `${values.hour}:${values.minute}`;
+}
+
+function renderManualAttendancePanel() {
+    const panel = document.getElementById('manualAttendancePanel');
+    const quickLink = document.getElementById('btnManual');
+    const allowed = canManageAttendance(currentUser);
+    panel?.classList.toggle('hidden', !allowed);
+    quickLink?.classList.toggle('hidden', !allowed);
+    if (!allowed) return;
+
+    const select = document.getElementById('manualAttendanceUser');
+    if (select) {
+        const selected = select.value;
+        const options = Object.entries(users || {}).sort((a, b) =>
+            String(a[1]?.name || a[0]).localeCompare(String(b[1]?.name || b[0]), 'th')
+        );
+        select.innerHTML = '<option value="">เลือกแพทย์</option>' + options.map(([username, profile]) =>
+            `<option value="${escapeHtml(username)}">${escapeHtml(profile?.name || username)} · ${escapeHtml(profile?.role || 'ไม่ระบุยศ')}</option>`
+        ).join('');
+        if (selected && options.some(([username]) => username === selected)) select.value = selected;
+    }
+
+    const date = document.getElementById('manualAttendanceDate');
+    const time = document.getElementById('manualAttendanceTime');
+    if (date && !date.value) date.value = currentBangkokDateInput();
+    if (time && !time.value) time.value = currentBangkokTimeInput();
+}
+
+function openManualAttendancePanel(username = '') {
+    if (!canManageAttendance(currentUser)) {
+        showAlert('ไม่มีสิทธิ์ลงเวลา', 'เฉพาะ ผอ.หมอหรือแอดมินเท่านั้น', 'warning');
+        return;
+    }
+    renderManualAttendancePanel();
+    const select = document.getElementById('manualAttendanceUser');
+    if (select && username && userProfiles[username]) select.value = username;
+    const panel = document.getElementById('manualAttendancePanel');
+    panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    select?.focus({ preventScroll: true });
+}
+
+async function handleManualAttendanceSubmit(event) {
+    event.preventDefault();
+    if (!canManageAttendance(currentUser)) {
+        showAlert('ไม่มีสิทธิ์ลงเวลา', 'เฉพาะ ผอ.หมอหรือแอดมินเท่านั้น', 'warning');
+        return;
+    }
+
+    const select = document.getElementById('manualAttendanceUser');
+    const type = document.getElementById('manualAttendanceType')?.value;
+    const date = document.getElementById('manualAttendanceDate')?.value;
+    const time = document.getElementById('manualAttendanceTime')?.value;
+    const feedback = document.getElementById('manualAttendanceFeedback');
+    const button = document.getElementById('btnManualAttendanceSubmit');
+    const username = String(select?.value || '').trim();
+    if (!username || !['checkin', 'checkout'].includes(type) || !date || !time) {
+        showAlert('ข้อมูลไม่ครบ', 'เลือกแพทย์ ประเภทการบันทึก วันที่ และเวลาให้ครบถ้วน', 'warning');
+        return;
+    }
+
+    if (button) button.disabled = true;
+    if (feedback) feedback.textContent = 'กำลังบันทึกข้อมูล...';
     try {
-        const open = getOpenCheckIn(username);
-        if (!open) throw new Error('ไม่พบเวรที่ค้างอยู่');
-        const t = thaiNow();
-        const duration = calcDuration(open.datetime, t.now);
-        open.duration = duration;
-        open.outTime = t.time;
-        if (!shiftLog[username]) shiftLog[username] = [];
-        shiftLog[username].push({
-            type: 'ออกเวร',
-            date: t.date,
-            time: t.time,
-            duration,
-            isForced: true
-        });
-        saveShiftLog();
+        const payload = { username, date, time };
+        const result = type === 'checkin'
+            ? await apiManualShiftCheckIn(payload)
+            : await apiManualShiftCheckOut(payload);
+
+        shiftLog = await apiLoadShifts();
         refreshShiftViews();
-        showAlert('ออกเวรสำเร็จ', `${userProfiles[username].name} ถูกออกเวรเรียบร้อยแล้ว`, 'success');
+        if (typeof loadCurrentDuty === 'function') await loadCurrentDuty();
+        renderManualAttendancePanel();
+        const memberName = userProfiles[username]?.name || username;
+        const timeLabel = `${time} น.`;
+        if (feedback) {
+            feedback.textContent = `บันทึกแล้ว: ${memberName} · ${date} ${timeLabel} · ผู้บันทึก ${userProfiles[currentUser]?.name || currentUser}`;
+        }
+        celebrate({
+            particleCount: type === 'checkin' ? 55 : 35,
+            spread: 60,
+            origin: { y: 0.65 },
+            colors: type === 'checkin' ? ['#22c55e', '#2563eb'] : ['#f87171', '#fb923c']
+        });
+        showAlert(
+            type === 'checkin' ? 'บันทึกเข้าเวรแล้ว' : 'บันทึกออกเวรแล้ว',
+            `${memberName} · ${date} เวลา ${timeLabel}${result.duration ? ` · รวม ${result.duration}` : ''}`,
+            'success'
+        );
+        const typeInput = document.getElementById('manualAttendanceType');
+        const dateInput = document.getElementById('manualAttendanceDate');
+        const timeInput = document.getElementById('manualAttendanceTime');
+        if (dateInput) dateInput.value = currentBangkokDateInput();
+        if (timeInput) timeInput.value = currentBangkokTimeInput();
+        if (typeInput) typeInput.value = 'checkin';
     } catch (err) {
-        showAlert('ทำรายการไม่สำเร็จ', err.message || 'ลองใหม่อีกครั้ง', 'error');
+        if (feedback) feedback.textContent = err.message || 'บันทึกเวลาไม่สำเร็จ';
+        showAlert('บันทึกเวลาไม่สำเร็จ', err.message || 'กรุณาตรวจสอบข้อมูลแล้วลองใหม่', 'error');
+    } finally {
+        if (button) button.disabled = false;
     }
 }
 
-// เข้าเวร — บันทึกในเครื่อง
-async function handleCheckIn() {
-    const btn = document.getElementById('btnCheckIn');
-    if (btn) btn.disabled = true;
-    try {
-        if (getOpenCheckIn(currentUser)) throw new Error('เข้าเวรอยู่แล้ว');
-        const t = thaiNow();
-        if (!shiftLog[currentUser]) shiftLog[currentUser] = [];
-        shiftLog[currentUser].push({
-            type: 'เข้าเวร',
-            datetime: t.iso,
-            date: t.date,
-            time: t.time
-        });
-        saveShiftLog();
-        refreshShiftViews();
-        celebrate({ particleCount: 110, spread: 80, origin: { y: 0.65 }, colors: ['#22c55e', '#2563eb', '#a78bfa', '#fbbf24'] });
-        showAlert('เข้าเวรสำเร็จ', `${userProfiles[currentUser].name} เข้าเวรเรียบร้อย`, 'success');
-    } catch (err) {
-        showAlert('เข้าเวรไม่สำเร็จ', err.message || 'ลองใหม่อีกครั้ง', 'error');
-    } finally {
-        updateActionButtons();
+function initManualAttendance() {
+    renderManualAttendancePanel();
+    const form = document.getElementById('manualAttendanceForm');
+    if (form && form.dataset.bound !== '1') {
+        form.dataset.bound = '1';
+        form.addEventListener('submit', handleManualAttendanceSubmit);
     }
 }
 
-// ออกเวร — บันทึกในเครื่อง
-async function handleCheckOut() {
-    const btn = document.getElementById('btnCheckOut');
-    if (btn) btn.disabled = true;
-    try {
-        const open = getOpenCheckIn(currentUser);
-        if (!open) throw new Error('ไม่พบเวรที่ค้างอยู่');
-        const t = thaiNow();
-        const duration = calcDuration(open.datetime, t.now);
-        open.duration = duration;
-        open.outTime = t.time;
-        if (!shiftLog[currentUser]) shiftLog[currentUser] = [];
-        shiftLog[currentUser].push({
-            type: 'ออกเวร',
-            date: t.date,
-            time: t.time,
-            duration,
-            isForced: false
-        });
-        saveShiftLog();
-        refreshShiftViews();
-        celebrate({ particleCount: 60, spread: 60, origin: { y: 0.65 }, colors: ['#f87171', '#fb923c', '#fbbf24'] });
-        showAlert('ออกเวรสำเร็จ', `${userProfiles[currentUser].name} ออกเวรเรียบร้อย (${duration})`, 'success');
-    } catch (err) {
-        showAlert('ออกเวรไม่สำเร็จ', err.message || 'ลองใหม่อีกครั้ง', 'error');
-    } finally {
-        updateActionButtons();
+function confirmForceOut(username) {
+    if (!canManageAttendance(currentUser)) {
+        showAlert('ไม่มีสิทธิ์ลงเวลา', 'เฉพาะ ผอ.หมอหรือแอดมินเท่านั้น', 'warning');
+        return;
     }
+    const select = document.getElementById('manualAttendanceUser');
+    const type = document.getElementById('manualAttendanceType');
+    const date = document.getElementById('manualAttendanceDate');
+    const time = document.getElementById('manualAttendanceTime');
+    if (select) select.value = username;
+    if (type) type.value = 'checkout';
+    if (date) date.value = currentBangkokDateInput();
+    if (time) time.value = currentBangkokTimeInput();
+    const feedback = document.getElementById('manualAttendanceFeedback');
+    if (feedback) feedback.textContent = 'เลือกเวลาออกเวรปัจจุบันแล้ว กรุณาตรวจสอบและกดบันทึกเวลา';
+    openManualAttendancePanel(username);
 }
 
 function openUserHistory(username) {
-    if (!canViewMonitoring(currentUser)) {
+    if (!canViewMonitoring(currentUser) && !canManageAttendance(currentUser)) {
         showAlert('ไม่มีสิทธิ์เข้าถึง', 'เฉพาะผู้ใช้ที่มีสิทธิ์เท่านั้น', 'warning');
         return;
     }
@@ -1973,22 +2040,6 @@ async function loadPayrollGrades() {
 
     try {
         const members = await apiLoadUsers();
-        const adminViewer = isAdmin(currentUser);
-        let adminSheetMap = new Map();
-        let adminSheetLoadError = '';
-        if (adminViewer && typeof apiLoadAdminSheets === 'function') {
-            try {
-                if (!adminGoogleSheetsCache || Date.now() - adminGoogleSheetsCacheAt > 120000) {
-                    adminGoogleSheetsCache = await apiLoadAdminSheets();
-                    adminGoogleSheetsCacheAt = Date.now();
-                }
-                (adminGoogleSheetsCache?.sheets || []).forEach((sheet) => {
-                    adminSheetMap.set(String(sheet.username), sheet);
-                });
-            } catch (sheetError) {
-                adminSheetLoadError = sheetError.message || 'ไม่สามารถโหลดสิทธิ์ชีตบุคลากรได้';
-            }
-        }
         const entries = Object.entries(members || {}).sort((a, b) =>
             String(a[1]?.name || a[0]).localeCompare(String(b[1]?.name || b[0]), 'th')
         );
@@ -2008,34 +2059,12 @@ async function loadPayrollGrades() {
                 ? rate.toLocaleString('th-TH') + ' บาท'
                 : 'ยังไม่กำหนดอัตรา';
 
-            const sheet = adminViewer ? adminSheetMap.get(username) : null;
-            let sheetAction = '';
-            if (adminViewer) {
-                if (sheet?.accessGranted && sheet?.spreadsheetUrl &&
-                    /^https:\/\/docs\.google\.com\/spreadsheets\//.test(sheet.spreadsheetUrl)) {
-                    sheetAction = `
-                        <a class="payroll-sheet-link" href="${escapeHtml(sheet.spreadsheetUrl)}"
-                           target="_blank" rel="noopener noreferrer">
-                            <i class="bi bi-file-earmark-spreadsheet"></i> ชีตเวลา
-                            <i class="bi bi-box-arrow-up-right payroll-sheet-external"></i>
-                        </a>`;
-                } else if (sheet?.connected) {
-                    sheetAction = `<span class="payroll-sheet-status is-pending" title="${escapeHtml(sheet.sharingError || '')}">
-                        <i class="bi bi-shield-lock"></i> ยังแชร์สิทธิ์ไม่สำเร็จ
-                    </span>`;
-                } else {
-                    sheetAction = `<span class="payroll-sheet-status">
-                        <i class="bi bi-cloud-slash"></i> ยังไม่เชื่อมชีต
-                    </span>`;
-                }
-            }
 
             return `
                 <article class="payroll-member-card" data-payroll-member="${safeUsername}">
                     <div class="payroll-member-identity">
                         <strong>${safeName}</strong>
                         <span>${safeUsername} · Role ในฐานข้อมูล: ${safeRole}</span>
-                        ${sheetAction ? `<div class="payroll-member-actions">${sheetAction}</div>` : ''}
                     </div>
                     <div class="payroll-grade-readonly">
                         <span>ยศค่าตอบแทนที่ระบบจับคู่</span>
@@ -2045,9 +2074,6 @@ async function loadPayrollGrades() {
                 </article>
             `;
         }).join('');
-        if (adminViewer && adminSheetLoadError) {
-            list.insertAdjacentHTML('afterbegin', '<div class="payroll-members-loading is-error">' + escapeHtml(adminSheetLoadError) + '</div>');
-        }
     } catch (err) {
         list.innerHTML = '<div class="payroll-members-loading is-error">' +
             escapeHtml(err.message || 'ไม่สามารถโหลดรายชื่อสมาชิกได้') + '</div>';
@@ -2107,11 +2133,9 @@ function handleTabSwitch(event) {
 }
 
 function bindDashboardEvents() {
-    document.getElementById('btnCheckIn')?.addEventListener('click', handleCheckIn);
-    document.getElementById('btnCheckOut')?.addEventListener('click', handleCheckOut);
     document.getElementById('btnAvailabilityW11')?.addEventListener('click', () => handleSetAvailability('ว.11'));
     document.getElementById('btnAvailabilityW12')?.addEventListener('click', () => handleSetAvailability('ว.12'));
-    document.getElementById('btnManual')?.addEventListener('click', openManualAttendancePanel);
+    document.getElementById('btnManual')?.addEventListener('click', () => openManualAttendancePanel());
     document.getElementById('btnRules')?.addEventListener('click', () => window.open(rulesUrl, '_blank'));
     document.getElementById('btnFundDeposit')?.addEventListener('click', () => handleFundTransaction('deposit'));
     document.getElementById('btnFundWithdraw')?.addEventListener('click', () => handleFundTransaction('withdraw'));
@@ -2171,6 +2195,7 @@ async function initDashboard() {
     renderLog();
     renderTeamStatus();
     renderForceOut();
+    initManualAttendance();
     renderCentralFund();
     renderStock();
     renderVehicles();
