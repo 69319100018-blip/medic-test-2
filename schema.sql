@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS shift_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_shift_logs_username_date ON shift_logs (username, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_shift_logs_recorded_by ON shift_logs (recorded_by);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_shift_logs_one_open_per_user_day
     ON shift_logs (username, date_th)
     WHERE type = 'เข้าเวร' AND duration IS NULL;
