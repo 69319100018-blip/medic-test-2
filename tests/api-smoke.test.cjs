@@ -338,7 +338,7 @@ test('Google Sheets enterprise design preserves payroll data and is available on
   assert.doesNotMatch(source, /updateProtectedRange: \{\s*protectedRangeId:/);
   assert.match(source, /type: 'CUSTOM_FORMULA'/);
   assert.match(source, /\$\{String\.fromCharCode\(65 \+ column\)\}3/);
-  assert.ok(source.includes("const { waitUntil } = require('@vercel/functions');"));
+  assert.match(source, /async function scheduleBackground\(task\) \{[\s\S]*?await task\(\);[\s\S]*?return 'completed';/);
   assert.match(source, /'ไม่พบยศตาม Role'/);
   assert.match(html, /id="btnGoogleSheetsDesign"/);
   assert.match(app, /formatPersonalGoogleSheets\(\)/);
