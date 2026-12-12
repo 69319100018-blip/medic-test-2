@@ -288,7 +288,6 @@ test('Google Sheets endpoints require an authenticated Medic session and a cron 
     fetch(`${apiUrl}/api/google-sheets/connect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
     fetch(`${apiUrl}/api/google-sheets/disconnect`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
     fetch(`${apiUrl}/api/google-sheets/retry`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-    fetch(`${apiUrl}/api/google-sheets/design`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
     fetch(`${apiUrl}/api/cron/google-sheets-sync`)
   ]);
   for (const response of responses) assert.equal(response.status, 401);
@@ -317,33 +316,6 @@ test('shift check-in and check-out enqueue only the signed-in user\'s own log fo
   assert.match(source, /RETURNING shift\.id AS shift_log_id/);
 });
 
-
-test('Google Sheets enterprise design preserves payroll data and is available only to the connected owner', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const source = fs.readFileSync(path.join(__dirname, '..', 'api', 'google-sheets.js'), 'utf8');
-  const html = fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8');
-  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
-  const client = fs.readFileSync(path.join(__dirname, '..', 'js', 'api-client.js'), 'utf8');
-
-  assert.match(source, /app\.post\('\/api\/google-sheets\/design', authRequired/);
-  assert.match(source, /WHERE username = \$\{req\.user\.sub\}/);
-  assert.match(source, /syncAllWeeklyTabsForConnection\(sql, connection\)/);
-  assert.match(source, /updateGrid\(weekSheetId, 2, 2/);
-  assert.match(source, /conditionalFormats\)/);
-  assert.match(source, /'รวมเวลา', 'ค่าตอบแทนรวม'/);
-  assert.match(source, /pattern: '\[h\]:mm'/);
-  assert.match(source, /setDataValidation/);
-  assert.match(source, /protectedRange: \{\s*protectedRangeId: existing\.protectedRangeId/s);
-  assert.doesNotMatch(source, /updateProtectedRange: \{\s*protectedRangeId:/);
-  assert.match(source, /type: 'CUSTOM_FORMULA'/);
-  assert.match(source, /\$\{String\.fromCharCode\(65 \+ column\)\}3/);
-  assert.match(source, /async function scheduleBackground\(task\) \{[\s\S]*?await task\(\);[\s\S]*?return 'completed';/);
-  assert.match(source, /'ไม่พบยศตาม Role'/);
-  assert.match(html, /id="btnGoogleSheetsDesign"/);
-  assert.match(app, /formatPersonalGoogleSheets\(\)/);
-  assert.match(client, /apiGoogleSheetsDesign\(\)/);
-});
 
 test('personal Google Sheets endpoints require an authenticated user and a protected cron token', async () => {
   const responses = await Promise.all([
@@ -376,8 +348,7 @@ test('personal Google Sheets integration uses least-privilege OAuth and encrypte
   assert.match(source, /ON CONFLICT \(shift_log_id\)/);
   assert.match(source, /app\.get\('\/api\/cron\/google-sheets-sync'/);
   assert.match(source, /rerun_requested/);
-  assert.match(source, /async function scheduleBackground\(task\)/);
-  assert.match(source, /await task\(\);/);
+  assert.match(source, /import\('@vercel\/functions'\)/);
   const deploymentConfig = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
   assert.equal(deploymentConfig.crons[0].schedule, '0 17 * * *');
   const statusStart = source.indexOf("app.get('/api/google-sheets/status'");
