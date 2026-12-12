@@ -7,7 +7,7 @@
  *   DISCORD_WEBHOOK_STOCK (เบิก/เติมสต็อก),
  *   DISCORD_WEBHOOK_VEHICLE (ทะเบียนรถ),
  *   DISCORD_WEBHOOK_IDLE, DISCORD_WEBHOOK_LEAVE,
- *   DISCORD_WEBHOOK_EMAIL, DISCORD_WEBHOOK_ACTIVITY
+ *   DISCORD_WEBHOOK_EMAIL
  */
 require('dotenv').config();
 const express = require('express');
@@ -43,7 +43,6 @@ const DISCORD_WEBHOOK_VEHICLE = process.env.DISCORD_WEBHOOK_VEHICLE || '';
 const DISCORD_WEBHOOK_IDLE = process.env.DISCORD_WEBHOOK_IDLE || '';
 const DISCORD_WEBHOOK_LEAVE = process.env.DISCORD_WEBHOOK_LEAVE || '';
 const DISCORD_WEBHOOK_EMAIL = process.env.DISCORD_WEBHOOK_EMAIL || '';
-const DISCORD_WEBHOOK_ACTIVITY = process.env.DISCORD_WEBHOOK_ACTIVITY || '';
 
 if (!process.env.DATABASE_URL) {
   console.error('Missing DATABASE_URL');
@@ -385,25 +384,6 @@ async function notifyDiscordAvailability({ username, displayName, role, mode, st
   }));
 }
 
-async function notifyDiscordActivity({ event, username, displayName, role }) {
-  const timeRange = event.startTime
-    ? `${event.startTime}${event.endTime ? `–${event.endTime}` : ''}`
-    : 'ตลอดวัน';
-  await postDiscordWebhook(DISCORD_WEBHOOK_ACTIVITY, discordEmbed({
-    title: '📅 เพิ่มกิจกรรมแพทย์ในปฏิทิน',
-    color: 0x2563eb,
-    fields: [
-      { name: 'กิจกรรม', value: event.title, inline: true },
-      { name: 'วันที่', value: event.date, inline: true },
-      { name: 'เวลา', value: timeRange, inline: true },
-      { name: 'สถานที่', value: event.location || 'ไม่ระบุ' },
-      { name: 'รายละเอียด', value: event.description || 'ไม่มีรายละเอียด' },
-      { name: 'เพิ่มโดย', value: `${displayName || username} (@${username})`, inline: true },
-      { name: 'ตำแหน่ง', value: role || '-', inline: true }
-    ]
-  }));
-}
-
 async function notifyDiscordLeaveDecision(request) {
   const approved = request.status === 'approved';
   await postDiscordWebhook(DISCORD_WEBHOOK_LEAVE, discordEmbed({
@@ -444,41 +424,6 @@ async function notifyDiscordEmailChange(username) {
       { name: 'สถานะการเชื่อมต่อ', value: connected ? 'เชื่อมต่อแล้ว' : 'ไม่ได้เชื่อมต่อ' }
     ]
   }));
-}
-
-async function notifyDiscordEmailDirectory() {
-  if (!DISCORD_WEBHOOK_EMAIL) throw new Error('ยังไม่ได้ตั้งค่า webhook ห้องใส่อีเมล');
-  const rows = await sql`
-    SELECT c.google_email AS email, u.username,
-           COALESCE(u.display_name, u.username) AS name, u.role
-    FROM public.google_sheets_connections c
-    INNER JOIN public.users u ON u.username = c.username
-    WHERE c.status = 'connected' AND c.google_email IS NOT NULL
-    ORDER BY u.display_name, u.username
-  `;
-
-  if (!rows.length) {
-    await postDiscordWebhook(DISCORD_WEBHOOK_EMAIL, discordEmbed({
-      title: '📧 รายชื่ออีเมล Medic Shift Log',
-      color: 0x64748b,
-      fields: [{ name: 'สถานะ', value: 'ยังไม่มีบัญชี Google ที่เชื่อมต่ออยู่' }]
-    }));
-    return 0;
-  }
-
-  for (let offset = 0; offset < rows.length; offset += 25) {
-    const batch = rows.slice(offset, offset + 25);
-    await postDiscordWebhook(DISCORD_WEBHOOK_EMAIL, discordEmbed({
-      title: `📧 รายชื่ออีเมลจากฐานข้อมูล (${offset + 1}–${offset + batch.length} / ${rows.length})`,
-      color: 0x2563eb,
-      fields: batch.map((record) => ({
-        name: record.email,
-        value: `${record.name} (@${record.username}) · ${record.role || 'ไม่ระบุตำแหน่ง'}`,
-        inline: false
-      }))
-    }));
-  }
-  return rows.length;
 }
 
 async function lookupUserProfile(username) {
@@ -720,17 +665,6 @@ app.post('/api/logout', authRequired, async (req, res) => {
 });
 
 registerGoogleSheetsRoutes({ app, sql, authRequired, needDb, safeError, notifyEmailChange: notifyDiscordEmailChange });
-
-app.post('/api/discord/sync-google-emails', authRequired, async (req, res) => {
-  try {
-    if (!needDb(res)) return;
-    if (!req.user?.isAdmin) return res.status(403).json({ error: 'เฉพาะแอดมินเท่านั้นที่ส่งรายชื่ออีเมลไป Discord ได้' });
-    const count = await notifyDiscordEmailDirectory();
-    return res.json({ ok: true, count });
-  } catch (err) {
-    safeError(res, err);
-  }
-});
 
 app.get('/api/me', authRequired, async (req, res) => {
   try {
@@ -1488,13 +1422,6 @@ app.post('/api/calendar-events', authRequired, calendarManagerRequired, async (r
          ${req.user.sub}, ${req.user.sub})
       RETURNING id::text AS id
     `;
-    const profile = await lookupUserProfile(req.user.sub);
-    await notifyDiscordActivity({
-      event,
-      username: req.user.sub,
-      displayName: profile.name,
-      role: profile.role
-    });
     return res.status(201).json({ ok: true, id: rows[0].id });
   } catch (err) {
     safeError(res, err);
