@@ -128,6 +128,34 @@ test('calendar write permissions include deputy director and higher roles only',
   assert.equal(canManageCalendar({ role: 'นักเรียนแพทย์', isAdmin: true }), true);
 });
 
+test('calendar uses Thailand time consistently and unused Discord actions are removed', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const api = fs.readFileSync(path.join(__dirname, '..', 'api', 'index.js'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const client = fs.readFileSync(path.join(__dirname, '..', 'js', 'api-client.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8');
+
+  assert.doesNotMatch(api, /DISCORD_WEBHOOK_ACTIVITY|notifyDiscordActivity|notifyDiscordEmailDirectory|sync-google-emails/);
+  assert.doesNotMatch(app, /syncGoogleEmailDirectoryToDiscord|btnGoogleSheetsEmailSync/);
+  assert.doesNotMatch(client, /apiSyncGoogleEmailsToDiscord/);
+  assert.doesNotMatch(html, /btnGoogleSheetsEmailSync/);
+
+  assert.match(app, /const CALENDAR_TIME_ZONE = 'Asia\\/Bangkok'/);
+  assert.match(app, /timeZone: CALENDAR_TIME_ZONE/);
+  assert.match(app, /calendarMonthDate\\(year, month, day\\)/);
+  assert.match(app, /getUTCFullYear\\(\\)/);
+  assert.match(app, /getUTCMonth\\(\\)/);
+  assert.match(app, /hourCycle: 'h23', timeZone: 'Asia\\/Bangkok'/);
+  assert.match(app, /event\\.endTime.*น\\./s);
+  assert.match(html, /calendarEventStart.*type="time" lang="th-TH"/);
+  assert.match(html, /calendarEventEnd.*type="time" lang="th-TH"/);
+  assert.match(html, /ยึดตามประเทศไทย \\(UTC\\+7\\)/);
+  assert.match(api, /const timeZone = 'Asia\\/Bangkok'/);
+  // Calendar date/time values are Thai wall-clock DATE/TIME fields, not UTC instants.
+  assert.match(api, /\\$\\{event\\.date\\}::date/);
+  assert.match(api, /\\$\\{event\\.startTime\\}::time/);
+});
 test('calendar API requires authentication and guards all write routes', async () => {
   const read = await fetch(`${apiUrl}/api/calendar-events?from=2026-11-01&to=2026-11-30`);
   const create = await fetch(`${apiUrl}/api/calendar-events`, {
