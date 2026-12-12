@@ -337,7 +337,9 @@ test('personal Google Sheets integration is removed and manual attendance is res
   assert.ok(api.includes("app.post('/api/shift-checkin', authRequired, attendanceManagerRequired"));
   assert.ok(api.includes("app.post('/api/shift-checkout', authRequired, attendanceManagerRequired"));
   assert.ok(api.includes('function isAttendanceManager(user)'));
-  assert.ok(api.includes("role.startsWith('ผอ.')"));
+  assert.ok(api.includes("new Set(['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์'])"));
+  assert.ok(app.includes("['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์']"));
+  assert.ok(api.includes("return !!user?.isAdmin || directorRoles.has(role)"));
   assert.ok(api.includes('recorded_by AS "recordedBy"'));
   assert.ok(api.includes('recorded_by)'));
   assert.ok(api.includes("timeZone: 'Asia/Bangkok'"));
