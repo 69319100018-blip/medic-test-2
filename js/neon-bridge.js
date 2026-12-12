@@ -173,6 +173,38 @@
       }
     };
 
+    window.handleSetAvailability = async function (mode) {
+      if (!['ว.11', 'ว.12'].includes(mode)) return;
+      if (availabilityActionBusy) return;
+      if (typeof getOpenCheckIn === 'function' && !getOpenCheckIn(currentUser)) {
+        if (typeof showAlert === 'function') showAlert('ยังไม่ได้เข้าเวร', 'กรุณากดเข้าเวรก่อนตั้งสถานะเหม่อ', 'warning');
+        return;
+      }
+      availabilityActionBusy = true;
+      if (typeof updateActionButtons === 'function') updateActionButtons();
+      try {
+        const result = await apiSetAvailability(mode);
+        if (typeof loadCurrentDuty === 'function') await loadCurrentDuty();
+        const expiry = result?.expiresAt
+          ? new Date(result.expiresAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })
+          : 'อีก 15 นาที';
+        if (typeof showAlert === 'function') {
+          showAlert(
+            mode === 'ว.11' ? 'ตั้งสถานะ ว.11 แล้ว' : 'ตั้งสถานะ ว.12 แล้ว',
+            mode === 'ว.11'
+              ? `พัก 15 นาที และยังรับเคสได้ตามปกติ (หมดเวลา ${expiry} น.)`
+              : `พัก 15 นาที และจะไม่สามารถรับเคสได้ (หมดเวลา ${expiry} น.)`,
+            'success'
+          );
+        }
+      } catch (err) {
+        if (typeof showAlert === 'function') showAlert('ตั้งสถานะไม่สำเร็จ', err.message || 'กรุณาลองใหม่', 'error');
+      } finally {
+        availabilityActionBusy = false;
+        if (typeof updateActionButtons === 'function') updateActionButtons();
+      }
+    };
+
     window.handleFundTransaction = async function (type) {
       const amountInput = document.getElementById('fundAmountInput');
       const noteInput = document.getElementById('fundNoteInput');
