@@ -34,6 +34,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_shift_logs_one_open_per_user_day
     ON shift_logs (username, date_th)
     WHERE type = 'เข้าเวร' AND duration IS NULL;
 
+-- สถานะพักเหม่อของแพทย์ (หมดอายุอัตโนมัติภายใน 15 นาที)
+CREATE TABLE IF NOT EXISTS public.doctor_availability (
+    username        TEXT PRIMARY KEY REFERENCES public.users(username) ON DELETE CASCADE,
+    mode            VARCHAR(8) NOT NULL CHECK (mode IN ('ว.11', 'ว.12')),
+    started_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at      TIMESTAMPTZ NOT NULL,
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_doctor_availability_expires_at
+    ON public.doctor_availability (expires_at);
+
 -- เงินกองกลาง (เก็บสถานะล่าสุดเป็นแถวเดียว)
 CREATE TABLE IF NOT EXISTS central_fund (
     id              INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
