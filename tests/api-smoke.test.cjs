@@ -335,7 +335,7 @@ test('only the personal Sheets dashboard card is removed and original attendance
   assert.ok(!app.includes('initGoogleSheetsPanel'));
 
   assert.ok(bridge.includes('apiCheckIn()'));
-  assert.ok(bridge.includes('apiCheckOut()'));
+  assert.ok(bridge.includes('apiCheckOut(currentUser, false)'));
   assert.ok(client.includes("api('/shift-checkin'"));
   assert.ok(client.includes("api('/shift-checkout'"));
   assert.ok(api.includes("app.post('/api/shift-checkin', authRequired"));
