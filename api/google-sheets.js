@@ -1015,8 +1015,18 @@ async function syncShift(sql, connection, id) {
 }
 
 async function scheduleBackground(task) {
-  // Await the complete Sheets operation before responding. This keeps errors
-  // visible to the caller and avoids relying on optional Vercel OIDC modules.
+  if (process.env.VERCEL) {
+    try {
+      const { waitUntil } = await import('@vercel/functions');
+      const work = Promise.resolve().then(task).catch((err) => {
+        console.error('Google Sheets background task failed:', err.code || err.name || 'unknown');
+      });
+      waitUntil(work);
+      return 'scheduled';
+    } catch (err) {
+      console.error('Google Sheets background scheduling unavailable:', err.code || err.name || 'unknown');
+    }
+  }
   await task();
   return 'completed';
 }
