@@ -310,45 +310,39 @@ test('persistent login throttling does not let an attacker lock a username from 
 });
 
 
-test('personal Google Sheets integration is removed and manual attendance is restricted to directors/admins', async () => {
+test('only the personal Sheets dashboard card is removed and original attendance actions stay intact', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const api = fs.readFileSync(path.join(__dirname, '..', 'api', 'index.js'), 'utf8');
-  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
-  const client = fs.readFileSync(path.join(__dirname, '..', 'js', 'api-client.js'), 'utf8');
-  const bridge = fs.readFileSync(path.join(__dirname, '..', 'js', 'neon-bridge.js'), 'utf8');
   const html = fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8');
-  const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
-  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  const app = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+  const bridge = fs.readFileSync(path.join(__dirname, '..', 'js', 'neon-bridge.js'), 'utf8');
+  const api = fs.readFileSync(path.join(__dirname, '..', 'api', 'index.js'), 'utf8');
+  const client = fs.readFileSync(path.join(__dirname, '..', 'js', 'api-client.js'), 'utf8');
 
-  assert.doesNotMatch(api, /registerGoogleSheetsRoutes|safeGoogleQueueShift|safeGoogleRefreshUserSheets|GOOGLE_OAUTH|google_sheets|google-sheets/);
-  assert.doesNotMatch(app, /Google Sheets|googleSheets|apiLoadAdminSheets|payroll-sheet-link|apiGoogleSheets/);
-  assert.doesNotMatch(client, /apiGoogleSheets|apiLoadAdminSheets|google-sheets/);
-  assert.ok(!bridge.includes('apiCheckIn('));
-  assert.ok(!bridge.includes('apiCheckOut('));
-  assert.ok(!bridge.includes('handleCheckIn = async'));
-  assert.ok(!bridge.includes('handleCheckOut = async'));
-  assert.doesNotMatch(html, /googleSheetsPanel|Google Sheets ส่วนตัว|google-sheets-panel/);
-  assert.ok(!config.crons?.some((cron) => String(cron.path).includes('google-sheets')));
-  assert.equal(pkg.dependencies['@vercel/functions'], undefined);
-  assert.match(html, /id="manualAttendancePanel"/);
-  assert.match(html, /id="manualAttendanceForm"/);
-  assert.match(html, /id="manualAttendanceUser"/);
-  assert.ok(api.includes("app.post('/api/shift-checkin', authRequired, attendanceManagerRequired"));
-  assert.ok(api.includes("app.post('/api/shift-checkout', authRequired, attendanceManagerRequired"));
-  assert.ok(api.includes('function isAttendanceManager(user)'));
-  assert.ok(api.includes("new Set(['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์'])"));
-  assert.ok(app.includes("['ผู้อำนวยการแพทย์', 'ผู้อำนวยการ', 'ผอหมอ', 'ผอแพทย์']"));
-  assert.ok(api.includes("return !!user?.isAdmin || directorRoles.has(role)"));
-  assert.ok(api.includes('recorded_by AS "recordedBy"'));
-  assert.ok(api.includes('recorded_by)'));
-  assert.ok(api.includes("timeZone: 'Asia/Bangkok'"));
+  assert.ok(!html.includes('googleSheetsPanel'));
+  assert.ok(!html.includes('Google Sheets ส่วนตัว'));
+  assert.ok(html.includes('id="btnCheckIn"'));
+  assert.ok(html.includes('id="btnCheckOut"'));
+  assert.ok(html.includes('id="btnManual"'));
+  assert.ok(html.includes('กรอกเวลา'));
+  assert.ok(!html.includes('manualAttendancePanel'));
 
-  const responses = await Promise.all([
-    fetch(`${apiUrl}/api/shift-checkin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'doctor', date: '2026-12-12', time: '09:00' }) }),
-    fetch(`${apiUrl}/api/shift-checkout`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'doctor', date: '2026-12-12', time: '17:00' }) })
-  ]);
-  for (const response of responses) assert.equal(response.status, 401);
+  assert.ok(app.includes('const manualUrl = "https://docs.google.com/spreadsheets/'));
+  assert.ok(app.includes("window.open(manualUrl, '_blank')"));
+  assert.ok(app.includes('handleCheckIn'));
+  assert.ok(app.includes('handleCheckOut'));
+  assert.ok(!app.includes('manualAttendancePanel'));
+  assert.ok(!app.includes('initGoogleSheetsPanel'));
+
+  assert.ok(bridge.includes('apiCheckIn()'));
+  assert.ok(bridge.includes('apiCheckOut(currentUser, false)'));
+  assert.ok(client.includes("api('/shift-checkin'"));
+  assert.ok(client.includes("api('/shift-checkout'"));
+  assert.ok(api.includes("app.post('/api/shift-checkin', authRequired"));
+  assert.ok(api.includes("app.post('/api/shift-checkout', authRequired"));
+  assert.ok(!api.includes('attendanceManagerRequired'));
+  assert.ok(!api.includes('parseThaiAttendanceMoment'));
+  assert.ok(!api.includes('recorded_by'));
 });
 
 test('dashboard polls only visible data every ten seconds without a full page reload', () => {

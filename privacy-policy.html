@@ -43,9 +43,6 @@
     <h2>2. วิธีใช้ข้อมูล</h2>
     <p>เราใช้ข้อมูลเพื่อยืนยันตัวตน จัดการบัญชีและสิทธิ์ บันทึกและแสดงเวลาเข้า–ออกเวร คำนวณสรุปเวลาตามฟังก์ชันที่เปิดใช้ จัดการคำขอลาและงานภายในทีม ส่งการแจ้งเตือนที่ผู้ดูแลตั้งค่าไว้ ป้องกันการทุจริต/การเข้าถึงโดยไม่ได้รับอนุญาต และดูแลระบบ</p>
 
-    <h2>3. การบันทึกเวลาเข้า–ออกเวร</h2>
-    <p>การบันทึกเวลาเข้า–ออกเวรของแพทย์ดำเนินการโดย ผอ.หมอหรือแอดมินที่ได้รับสิทธิ์เท่านั้น ผู้ดูแลเลือกบัญชีแพทย์ วันที่ และเวลาในเขตเวลาไทย (UTC+7) ระบบบันทึกตัวตนของผู้ลงเวลาไว้ในประวัติเพื่อการตรวจสอบย้อนหลัง ผู้ใช้ทั่วไปไม่สามารถกดบันทึกเวลาเข้า–ออกเวรด้วยตนเองได้</p>
-
     <h2>4. การจัดเก็บและผู้ให้บริการ</h2>
     <p>ข้อมูลบัญชีและข้อมูลปฏิบัติงานจัดเก็บในฐานข้อมูล Neon PostgreSQL และระบบให้บริการผ่าน Vercel รหัสผ่านจัดเก็บเป็นแฮช ไม่เก็บเป็นข้อความธรรมดา หากผู้ดูแลเปิดใช้การแจ้งเตือน Discord ข้อมูลเหตุการณ์ที่เกี่ยวข้องกับการปฏิบัติงานอาจถูกส่งไปยัง Discord webhook ของทีมเพื่อแจ้งเตือน ผู้ให้บริการเหล่านี้ประมวลผลข้อมูลเท่าที่จำเป็นต่อการให้บริการ โฮสต์ จัดเก็บ ซิงก์ หรือส่งการแจ้งเตือน</p>
 
@@ -72,8 +69,6 @@
       <p>Medic Shift Log provides shift attendance and team operations tools. This policy explains the information processed when you use the service.</p>
       <h2>Information we collect</h2>
       <p>We process account details (username, display name, password hash, role and profile details); operational records (check-in/check-out timestamps and duration, leave requests, calendar entries, fund, inventory and vehicle records); and security/device data (IP address, device fingerprint, user agent, platform, screen details, language and security events).</p>
-      <h2>Manual shift attendance</h2>
-      <p>Doctor shift check-in and check-out records are entered by an authorized medical director or administrator. The recorder selects the doctor's account, date and time in Thailand time (UTC+7). The system stores the recorder's account with each record for audit purposes. Ordinary members cannot submit their own attendance records.</p>
       <h2>Storage and sharing</h2>
       <p>Application data is stored in Neon PostgreSQL and the service is hosted on Vercel. If team administrators enable Discord notifications, relevant operational event details may be sent to the team's Discord webhook. Authorized team users and administrators may access information according to their assigned permissions. We do not sell personal information.</p>
       <h2>Retention and your choices</h2>

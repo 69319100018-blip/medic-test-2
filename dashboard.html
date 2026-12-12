@@ -218,7 +218,14 @@
                     <span>สถานะปัจจุบัน</span>
                     <strong id="userStatus">ยังไม่เข้าเวร</strong>
                 </div>
-                <p class="shift-recording-note" id="shiftRecordingNote">การบันทึกเวลาเข้า–ออกเวรดำเนินการโดย ผอ.หมอหรือแอดมินเท่านั้น</p>
+                <div class="action-grid">
+                    <button id="btnCheckIn" class="btn btn-success">
+                        <i class="bi bi-check-circle-fill"></i> เข้าเวร
+                    </button>
+                    <button id="btnCheckOut" class="btn btn-danger" disabled>
+                        <i class="bi bi-door-open"></i> ออกเวร
+                    </button>
+                </div>
                 <section class="availability-control-panel" aria-labelledby="availabilityControlTitle">
                     <div class="availability-control-heading">
                         <div>
@@ -240,8 +247,8 @@
                     <p class="availability-footnote"><i class="bi bi-info-circle"></i> สถานะจะหมดอายุอัตโนมัติเมื่อครบ 15 นาที และทุกคนจะเห็นการเปลี่ยนแปลง</p>
                 </section>
                 <div class="quick-links">
-                    <button id="btnManual" class="btn btn-tertiary hidden" type="button">
-                        <i class="bi bi-pencil-square"></i> ลงเวลาให้แพทย์
+                    <button id="btnManual" class="btn btn-tertiary">
+                        <i class="bi bi-pencil-square"></i> กรอกเวลา
                     </button>
                     <button id="btnRules" class="btn btn-tertiary">
                         <i class="bi bi-journal-text"></i> เว็บกฎ
@@ -267,47 +274,7 @@
                     </div>
                     <div class="current-duty-footer"><i class="bi bi-arrow-repeat"></i> อัปเดตอัตโนมัติทุก 10 วินาที <span id="currentDutyUpdated"></span></div>
                 </section>
-                <section class="manual-attendance-panel hidden" id="manualAttendancePanel" aria-labelledby="manualAttendanceTitle">
-                    <div class="manual-attendance-header">
-                        <div class="manual-attendance-icon"><i class="bi bi-clipboard2-check"></i></div>
-                        <div>
-                            <h3 id="manualAttendanceTitle">ลงเวลาให้แพทย์</h3>
-                            <p>สำหรับ ผอ.หมอและแอดมิน · บันทึกเข้า–ออกเวรแทนสมาชิกจากเวลาจริง</p>
-                        </div>
-                    </div>
-                    <form id="manualAttendanceForm" class="manual-attendance-form" autocomplete="off">
-                        <label class="manual-attendance-field">
-                            <span>แพทย์ที่ต้องการลงเวลา <b>*</b></span>
-                            <select id="manualAttendanceUser" required>
-                                <option value="">เลือกแพทย์</option>
-                            </select>
-                        </label>
-                        <div class="manual-attendance-row">
-                            <label class="manual-attendance-field">
-                                <span>ประเภทการบันทึก <b>*</b></span>
-                                <select id="manualAttendanceType" required>
-                                    <option value="checkin">เข้าเวร</option>
-                                    <option value="checkout">ออกเวร</option>
-                                </select>
-                            </label>
-                            <label class="manual-attendance-field">
-                                <span>วันที่ <b>*</b></span>
-                                <input id="manualAttendanceDate" type="date" lang="th-TH" required>
-                            </label>
-                            <label class="manual-attendance-field">
-                                <span>เวลา <b>*</b></span>
-                                <input id="manualAttendanceTime" type="time" lang="th-TH" step="60" required>
-                            </label>
-                        </div>
-                        <p class="manual-attendance-hint"><i class="bi bi-info-circle"></i> ใช้วันที่และเวลาไทย (UTC+7) แบบ 24 ชั่วโมง · ระบบจะบันทึกชื่อผู้ลงเวลาไว้ในประวัติเพื่อตรวจสอบย้อนหลัง</p>
-                        <div class="manual-attendance-actions">
-                            <span id="manualAttendanceFeedback" role="status" aria-live="polite"></span>
-                            <button type="submit" id="btnManualAttendanceSubmit" class="btn btn-primary">
-                                <i class="bi bi-check2-circle"></i> บันทึกเวลา
-                            </button>
-                        </div>
-                    </form>
-                </section>
+                
             </section>
 
             <section class="panel leave-panel hidden" id="leaveRequestsSection">
@@ -657,7 +624,7 @@
                         <h2>ตรวจสอบ Role / ยศค่าตอบแทน</h2>
                     </div>
                 </div>
-                <p class="help-text" style="margin-bottom:12px;">ยศค่าตอบแทนและอัตราจะอ่านจาก Role ในฐานข้อมูลเท่านั้น สมาชิกไม่สามารถเลือกหรือแก้ยศได้ หาก Role ไม่ตรงกับรายการยศที่กำหนด ระบบจะเว้นยอดเงินไว้</p>
+                <p class="help-text" style="margin-bottom:12px;">ยศค่าตอบแทนและอัตราจะอ่านจาก Role ในฐานข้อมูลเท่านั้น สมาชิกไม่สามารถเลือกหรือแก้ยศค่าตอบแทนในระบบได้ หาก Role ไม่ตรงกับรายการยศที่กำหนด ระบบจะเว้นยอดเงินไว้</p>
                 <div id="membersList" class="stock-list"></div>
             </section>
 
@@ -772,9 +739,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-    <script src="js/api-client.js?v=20261212-manual-attendance"></script>
-    <script src="js/app.js?v=20261212-manual-attendance"></script>
+    <script src="js/api-client.js?v=20261212-card-removed"></script>
+    <script src="js/app.js?v=20261212-card-removed"></script>
     <script src="js/award-nav-a11y.js?v=20261203-award"></script>
-    <script src="js/neon-bridge.js?v=20261212-manual-attendance"></script>
+    <script src="js/neon-bridge.js?v=20261212-discord-workflows"></script>
 </body>
 </html>

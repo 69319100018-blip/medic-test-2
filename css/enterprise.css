@@ -736,8 +736,7 @@ body.dashboard-body {
   grid-template-areas:
     "identity status"
     "actions tools"
-    "duty duty"
-    "manual manual";
+    "duty duty";
   gap: 18px 22px;
   align-items: center;
   padding: clamp(22px, 2.7vw, 34px);
@@ -1715,7 +1714,7 @@ body.dashboard-body {
 
   .page-dashboard .panel-profile {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "identity" "status" "actions" "tools" "duty" "manual";
+    grid-template-areas: "identity" "status" "actions" "tools" "duty";
     gap: 14px;
   }
 
@@ -2599,8 +2598,7 @@ body {
     grid-template-areas:
       "identity status"
       "actions tools"
-      "duty duty"
-      "manual manual";
+      "duty duty";
     align-items: center;
   }
 
@@ -5096,96 +5094,44 @@ body.dashboard-body.theme-dark::after {
 }
 
 
-
-
-/* Manager-only manual attendance form */
-.page-dashboard .manual-attendance-panel {
-  grid-area: manual;
-  min-width: 0;
-  padding: 18px;
-  border: 1px solid var(--app-border);
-  border-radius: 14px;
-  background: var(--app-surface);
-}
-.page-dashboard .manual-attendance-header {
+/* Admin-only links to each member's privately owned Google attendance sheet. */
+.page-dashboard .payroll-member-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
 }
-.page-dashboard .manual-attendance-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  border: 1px solid #c6ddeb;
-  border-radius: 11px;
-  background: #eaf5fc;
-  color: #286b9f;
-  font-size: 1.15rem;
-}
-.page-dashboard .manual-attendance-header h3 {
-  margin: 0;
-  color: var(--app-text);
-  font-size: .95rem;
+.page-dashboard .payroll-sheet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid #3978a5;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #214f70, #1a3a56);
+  color: #eef8ff !important;
+  font-size: .78rem;
   font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgba(8, 28, 46, .15);
+  transition: transform .16s ease, background .16s ease, border-color .16s ease;
 }
-.page-dashboard .manual-attendance-header p {
-  margin: 4px 0 0;
+.page-dashboard .payroll-sheet-link:hover {
+  transform: translateY(-1px);
+  border-color: #75b6df;
+  background: linear-gradient(135deg, #2b668f, #224f73);
+  color: #fff !important;
+}
+.page-dashboard .payroll-sheet-external { font-size: .68rem; opacity: .8; }
+.page-dashboard .payroll-sheet-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--app-text-muted);
   font-size: .73rem;
+  font-weight: 700;
 }
-.page-dashboard .manual-attendance-form { display: grid; gap: 13px; }
-.page-dashboard .manual-attendance-field { display: grid; gap: 6px; min-width: 0; }
-.page-dashboard .manual-attendance-field > span {
-  color: var(--app-text);
-  font-size: .76rem;
-  font-weight: 750;
-}
-.page-dashboard .manual-attendance-field b { color: #ef6b73; }
-.page-dashboard .manual-attendance-field input,
-.page-dashboard .manual-attendance-field select {
-  width: 100%;
-  min-width: 0;
-}
-.page-dashboard .manual-attendance-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, .85fr);
-  gap: 10px;
-}
-.page-dashboard .manual-attendance-hint {
-  margin: 0;
-  color: var(--app-text-muted);
-  font-size: .7rem;
-  line-height: 1.55;
-}
-.page-dashboard .manual-attendance-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.page-dashboard #manualAttendanceFeedback {
-  color: var(--app-text-muted);
-  font-size: .72rem;
-}
-.page-dashboard .shift-recording-note {
-  grid-area: actions;
-  margin: 0;
-  color: var(--app-text-muted);
-  font-size: .74rem;
-  line-height: 1.5;
-}
-.theme-dark .page-dashboard .manual-attendance-icon {
-  border-color: #3b6685;
-  background: #203d56;
-  color: #a9d9f1;
-}
-@media (max-width: 700px) {
-  .page-dashboard .manual-attendance-panel { padding: 14px; }
-  .page-dashboard .manual-attendance-row { grid-template-columns: minmax(0, 1fr); }
-  .page-dashboard .manual-attendance-actions { align-items: stretch; }
-  .page-dashboard .manual-attendance-actions button { width: 100%; }
-}
+.page-dashboard .payroll-sheet-status.is-pending { color: #f2c778; }
