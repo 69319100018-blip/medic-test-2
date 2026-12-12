@@ -1,7 +1,6 @@
 
 'use strict';
 const crypto = require('node:crypto');
-const { waitUntil } = require('@vercel/functions');
 const { PAY_GRADE_RATES, getPayrollInfoForRole } = require('./pay-grade');
 const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/drive.file'];
 const TAB = 'บันทึกเวร';
@@ -1016,13 +1015,8 @@ async function syncShift(sql, connection, id) {
 }
 
 async function scheduleBackground(task) {
-  if (process.env.VERCEL === '1') {
-    const work = Promise.resolve().then(task).catch((err) => {
-      console.error('Google Sheets background task failed:', err.code || err.name || 'unknown');
-    });
-    waitUntil(work);
-    return 'scheduled';
-  }
+  // Await the complete Sheets operation before responding. This keeps errors
+  // visible to the caller and avoids relying on optional Vercel OIDC modules.
   await task();
   return 'completed';
 }
