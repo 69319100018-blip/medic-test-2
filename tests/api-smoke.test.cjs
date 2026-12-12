@@ -334,6 +334,11 @@ test('Google Sheets enterprise design preserves payroll data and is available on
   assert.match(source, /'รวมเวลา', 'ค่าตอบแทนรวม'/);
   assert.match(source, /pattern: '\[h\]:mm'/);
   assert.match(source, /setDataValidation/);
+  assert.match(source, /protectedRange: \\{\\s*protectedRangeId: existing\\.protectedRangeId/s);
+  assert.doesNotMatch(source, /updateProtectedRange: \\{\\s*protectedRangeId:/);
+  assert.match(source, /type: 'CUSTOM_FORMULA'/);
+  assert.match(source, /\\$\\{String\\.fromCharCode\\(65 \\+ column\\)\\}3/);
+  assert.match(source, /require\\('@vercel\\/functions'\\)/);
   assert.match(source, /'ไม่พบยศตาม Role'/);
   assert.match(html, /id="btnGoogleSheetsDesign"/);
   assert.match(app, /formatPersonalGoogleSheets\(\)/);
