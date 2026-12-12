@@ -116,6 +116,10 @@ async function apiCheckOut(username, isForced = false) {
   });
 }
 
+async function apiSetAvailability(mode) {
+  return api('/availability', { method: 'POST', body: { mode } });
+}
+
 async function apiGoogleSheetsStatus() { return api('/google-sheets/status'); }
 async function apiGoogleSheetsConnect() { return api('/google-sheets/connect', { method: 'POST', body: {} }); }
 async function apiGoogleSheetsDisconnect() { return api('/google-sheets/disconnect', { method: 'POST', body: {} }); }
