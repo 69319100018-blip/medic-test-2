@@ -2,9 +2,9 @@
 .availability-control-panel {
   margin-top: 18px;
   padding: 18px;
-  border: 1px solid var(--app-border, rgba(100, 116, 139, .2));
+  border: 1px solid var(--border, rgba(100, 116, 139, .2));
   border-radius: 14px;
-  background: var(--app-surface, rgba(255, 255, 255, .72));
+  background: var(--surface, rgba(255, 255, 255, .72));
   display: grid;
   gap: 14px;
 }
@@ -18,11 +18,11 @@
   margin: 3px 0 0;
   font-size: 1rem;
   font-weight: 700;
-  color: var(--app-text, #18324b);
+  color: var(--text, #18324b);
 }
 .availability-eyebrow {
   margin: 0;
-  color: var(--app-muted, #64748b);
+  color: var(--text-muted, #64748b);
   font-size: .68rem;
   font-weight: 700;
   letter-spacing: .08em;
@@ -30,9 +30,9 @@
 .availability-current-state {
   max-width: 60%;
   padding: 7px 10px;
-  border: 1px solid var(--app-border, rgba(100, 116, 139, .2));
+  border: 1px solid var(--border, rgba(100, 116, 139, .2));
   border-radius: 999px;
-  color: var(--app-muted, #64748b);
+  color: var(--text-muted, #64748b);
   background: rgba(148, 163, 184, .08);
   font-size: .75rem;
   font-weight: 650;
@@ -63,7 +63,7 @@
   border: 1px solid transparent;
   border-radius: 11px;
   text-align: left;
-  color: var(--app-text, #18324b);
+  color: var(--text, #18324b);
   cursor: pointer;
   transition: border-color .16s ease, background .16s ease, transform .16s ease;
 }
@@ -106,7 +106,7 @@
 .availability-action-copy { display: grid; gap: 3px; min-width: 0; }
 .availability-action-copy strong { font-size: .87rem; font-weight: 750; }
 .availability-action-copy small {
-  color: var(--app-muted, #64748b);
+  color: var(--text-muted, #64748b);
   font-size: .73rem;
   line-height: 1.35;
 }
@@ -115,7 +115,7 @@
   align-items: flex-start;
   gap: 7px;
   margin: 0;
-  color: var(--app-muted, #64748b);
+  color: var(--text-muted, #64748b);
   font-size: .72rem;
   line-height: 1.5;
 }
@@ -149,7 +149,7 @@
   margin-top: 6px;
 }
 .availability-duty-countdown {
-  color: var(--app-muted, #64748b);
+  color: var(--text-muted, #64748b);
   font-size: .68rem;
   font-variant-numeric: tabular-nums;
 }
